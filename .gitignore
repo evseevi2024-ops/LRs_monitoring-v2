@@ -1,0 +1,10 @@
+# секреты и ключи
+*.key
+*.pem
+.vault-pass
+group_vars/**/vault.yml
+# артефакты
+kubeconfig
+*.retry
+docs/preflight-*.txt
+__pycache__/
