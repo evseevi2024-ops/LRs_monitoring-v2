@@ -1,0 +1,133 @@
+---
+- name: Install container runtime and Kubernetes packages
+  hosts: k8s_cluster
+  become: true
+  tasks:
+    - name: Install containerd
+      ansible.builtin.apt:
+        name: containerd
+        state: present
+        update_cache: true
+
+    - name: Create containerd config directory
+      ansible.builtin.file:
+        path: /etc/containerd
+        state: directory
+        mode: "0755"
+
+    - name: Create apt keyrings directory
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Download Kubernetes repo signing key
+      ansible.builtin.get_url:
+        url: "https://pkgs.k8s.io/core:/stable:/v{{ k8s_minor }}/deb/Release.key"
+        dest: /etc/apt/keyrings/kubernetes-apt-keyring.asc
+        mode: "0644"
+
+    - name: Add Kubernetes apt repository
+      ansible.builtin.apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.asc] https://pkgs.k8s.io/core:/stable:/v{{ k8s_minor }}/deb/ /"
+        filename: kubernetes
+        state: present
+        update_cache: true
+
+    - name: Install kubeadm, kubelet, kubectl
+      ansible.builtin.apt:
+        name:
+          - "kubeadm={{ k8s_minor }}.*"
+          - "kubelet={{ k8s_minor }}.*"
+          - "kubectl={{ k8s_minor }}.*"
+        state: present
+        allow_downgrade: true
+
+    - name: Hold Kubernetes packages
+      ansible.builtin.dpkg_selections:
+        name: "{{ item }}"
+        selection: hold
+      loop: [kubeadm, kubelet, kubectl]
+
+    # Источник истины для pause-образа — сам kubeadm
+    - name: Query pause image required by kubeadm
+      ansible.builtin.shell: |
+        set -o pipefail
+        kubeadm config images list | grep '/pause:'
+      args:
+        executable: /bin/bash
+      register: pause_query
+      changed_when: false
+
+    - name: Set pause image fact
+      ansible.builtin.set_fact:
+        pause_image_actual: "{{ pause_query.stdout | trim }}"
+
+    - name: Render default containerd config
+      ansible.builtin.command: containerd config default
+      register: containerd_default
+      changed_when: false
+
+    - name: Write containerd config (SystemdCgroup + matching pause)
+      ansible.builtin.copy:
+        dest: /etc/containerd/config.toml
+        mode: "0644"
+        content: >-
+          {{ containerd_default.stdout
+             | regex_replace('SystemdCgroup = false', 'SystemdCgroup = true')
+             | regex_replace('sandbox_image = ".*"', 'sandbox_image = "' + pause_image_actual + '"') }}
+      notify: restart containerd
+
+    - name: Enable and start containerd
+      ansible.builtin.systemd:
+        name: containerd
+        state: started
+        enabled: true
+        daemon_reload: true
+
+    - name: Apply containerd restart before kubelet starts
+      ansible.builtin.meta: flush_handlers
+
+    # ТОЛЬКО --node-ip. Свой --config= перетёр бы конфиг kubeadm.
+    - name: Pin kubelet node-ip to node network
+      ansible.builtin.copy:
+        dest: /etc/default/kubelet
+        mode: "0644"
+        content: |
+          KUBELET_EXTRA_ARGS=--node-ip={{ k8s_node_ip }}
+      notify: restart kubelet
+
+    - name: Enable kubelet
+      ansible.builtin.systemd:
+        name: kubelet
+        enabled: true
+        daemon_reload: true
+
+    - name: Verify SystemdCgroup is enabled
+      ansible.builtin.command: grep -c 'SystemdCgroup = true' /etc/containerd/config.toml
+      register: cgroup_check
+      changed_when: false
+      failed_when: cgroup_check.stdout | int < 1
+
+    - name: Verify sandbox_image matches kubeadm
+      ansible.builtin.command: grep -F 'sandbox_image = "{{ pause_image_actual }}"' /etc/containerd/config.toml
+      changed_when: false
+
+    - name: Report versions
+      ansible.builtin.debug:
+        msg:
+          - "node-ip: {{ k8s_node_ip }}"
+          - "pause: {{ pause_image_actual }}"
+          - "kubeadm: {{ ansible_facts.packages['kubeadm'][0].version | default('n/a') }}"
+
+  handlers:
+    - name: restart containerd
+      ansible.builtin.systemd:
+        name: containerd
+        state: restarted
+
+    - name: restart kubelet
+      ansible.builtin.systemd:
+        name: kubelet
+        state: restarted
+      failed_when: false

@@ -1,0 +1,14 @@
+---
+disable_swap: true
+kernel_modules:
+  - "overlay"
+  - "br_netfilter"
+sysctl_params:
+  net.bridge.bridge-nf-call-iptables: 1
+  net.bridge.bridge-nf-call-ip6tables: 1
+  net.ipv4.ip_forward: 1
+kubelet_kube_reserved_cpu: "100m"
+kubelet_kube_reserved_memory: "256Mi"
+kubelet_system_reserved_cpu: "100m"
+kubelet_system_reserved_memory: "256Mi"
+kubelet_eviction_memory: "100Mi"

@@ -1,0 +1,18 @@
+---
+timezone: "Europe/Moscow"
+dns_servers:
+  - "1.1.1.1"
+  - "8.8.8.8"
+node_network_cidr: "192.10.1.0/24"
+node_gateway: "192.10.1.1"
+api_endpoint: "192.10.1.1"
+control_master_ip: "192.168.10.2"
+k8s_minor: "1.31"
+k8s_pod_cidr: "10.244.0.0/16"
+k8s_service_cidr: "10.96.0.0/12"
+pause_image: "registry.k8s.io/pause:3.10"
+helm_version: "v3.16.3"
+monitoring_namespace: "monitoring"
+snmpv3_user: "monitoring"
+snmpv3_auth_proto: "SHA-256"
+snmpv3_priv_proto: "AES"
