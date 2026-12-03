@@ -1,0 +1,86 @@
+---
+- name: Install Flannel CNI pinned to the node network
+  hosts: master_hosts
+  become: true
+  tasks:
+    - name: Download pinned flannel manifest
+      ansible.builtin.get_url:
+        url: "https://github.com/flannel-io/flannel/releases/download/{{ flannel_version }}/kube-flannel.yml"
+        dest: "/root/kube-flannel-{{ flannel_version }}.yml"
+        mode: "0644"
+
+    - name: Apply flannel manifest
+      ansible.builtin.command: "kubectl apply -f /root/kube-flannel-{{ flannel_version }}.yml"
+      register: fl_apply
+      changed_when: "'created' in fl_apply.stdout or 'configured' in fl_apply.stdout"
+
+    - name: Verify container[0] is kube-flannel
+      ansible.builtin.command: >
+        kubectl -n {{ flannel_namespace }} get ds kube-flannel-ds
+        -o jsonpath='{.spec.template.spec.containers[0].name}'
+      register: fl_container
+      changed_when: false
+      failed_when: fl_container.stdout != 'kube-flannel'
+
+    - name: Read current flannel args
+      ansible.builtin.command: >
+        kubectl -n {{ flannel_namespace }} get ds kube-flannel-ds
+        -o jsonpath='{.spec.template.spec.containers[0].args}'
+      register: fl_args
+      changed_when: false
+
+    # APPEND, а не replace: сохраняем --healthz-port=8081, иначе пробы упадут
+    - name: Write JSON patch
+      ansible.builtin.copy:
+        dest: /root/flannel-iface-patch.json
+        mode: "0644"
+        content: |
+          [
+            {"op":"add","path":"/spec/template/spec/containers/0/env/-","value":{"name":"NODE_IP","valueFrom":{"fieldRef":{"fieldPath":"status.hostIP"}}}},
+            {"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--iface=$(NODE_IP)"}
+          ]
+
+    - name: Patch flannel to bind to node InternalIP
+      ansible.builtin.shell: |
+        kubectl -n {{ flannel_namespace }} patch ds kube-flannel-ds \
+          --type=json -p "$(cat /root/flannel-iface-patch.json)"
+      args:
+        executable: /bin/bash
+      when: "'--iface' not in fl_args.stdout"
+      register: fl_patch
+      changed_when: "'patched' in fl_patch.stdout"
+
+    - name: Restart flannel to pick up new args
+      ansible.builtin.command: kubectl -n {{ flannel_namespace }} rollout restart ds kube-flannel-ds
+      when: fl_patch is changed
+      changed_when: true
+
+    - name: Wait for flannel rollout
+      ansible.builtin.command: kubectl -n {{ flannel_namespace }} rollout status ds kube-flannel-ds --timeout=300s
+      changed_when: false
+
+    - name: Wait for CoreDNS
+      ansible.builtin.command: kubectl -n kube-system rollout status deploy coredns --timeout=300s
+      changed_when: false
+
+    - name: Read flannel public-ip annotations
+      ansible.builtin.shell: |
+        set -o pipefail
+        kubectl get nodes -o json \
+          | jq -r '.items[] | "\(.metadata.name) \(.metadata.annotations["flannel.alpha.coreos.com/public-ip"] // "none")"'
+      args:
+        executable: /bin/bash
+      register: fl_ips
+      changed_when: false
+
+    - name: Show flannel VXLAN endpoints
+      ansible.builtin.debug:
+        var: fl_ips.stdout_lines
+
+    - name: Assert flannel did NOT pick the NAT interface
+      ansible.builtin.assert:
+        that:
+          - "'10.0.2.15' not in fl_ips.stdout"
+        fail_msg: >
+          Flannel выбрал NAT-интерфейс. Fallback: аннотировать ноду
+          flannel.alpha.coreos.com/public-ip-overwrite=<192.10.1.x> и перезапустить DS.

@@ -16,3 +16,7 @@ monitoring_namespace: "monitoring"
 snmpv3_user: "monitoring"
 snmpv3_auth_proto: "SHA-256"
 snmpv3_priv_proto: "AES"
+
+# CNI (пин по проверенному релизу)
+flannel_version: "v0.28.11"
+flannel_namespace: "kube-flannel"

@@ -1,0 +1,75 @@
+---
+- name: Generate a fresh join command on master
+  hosts: master_hosts
+  become: true
+  tasks:
+    - name: Create bootstrap token
+      ansible.builtin.command: kubeadm token create --print-join-command --ttl 30m
+      register: join_raw
+      changed_when: false
+
+    - name: Expose join command to other plays
+      ansible.builtin.set_fact:
+        join_cmd: "{{ join_raw.stdout }}"
+
+- name: Join worker nodes
+  hosts: workers
+  become: true
+  serial: 1
+  tasks:
+    - name: Join cluster
+      ansible.builtin.command: "{{ hostvars['master'].join_cmd }} --node-name {{ inventory_hostname }}"
+      args:
+        creates: /etc/kubernetes/kubelet.conf
+
+- name: Verify cluster and label nodes
+  hosts: master_hosts
+  become: true
+  tasks:
+    - name: Wait for all nodes Ready
+      ansible.builtin.command: kubectl wait --for=condition=Ready node --all --timeout=420s
+      changed_when: false
+
+    - name: Label nodes with lab.role
+      ansible.builtin.command: >
+        kubectl label node {{ item }}
+        lab.role={{ hostvars[item].lab_role | default('control-plane') }} --overwrite
+      loop: "{{ groups['k8s_cluster'] }}"
+      register: lbl
+      changed_when: "'not labeled' not in lbl.stdout"
+
+    - name: Show nodes
+      ansible.builtin.command: kubectl get nodes -o wide --show-labels
+      register: nodes_out
+      changed_when: false
+
+    - ansible.builtin.debug:
+        var: nodes_out.stdout_lines
+
+    - name: Show allocatable resources
+      ansible.builtin.command: >
+        kubectl get nodes -o custom-columns='NAME:.metadata.name,CPU:.status.allocatable.cpu,MEM:.status.allocatable.memory'
+      register: alloc_out
+      changed_when: false
+
+    - ansible.builtin.debug:
+        var: alloc_out.stdout_lines
+
+    - name: Re-check flannel endpoints on all nodes
+      ansible.builtin.shell: |
+        set -o pipefail
+        kubectl get nodes -o json \
+          | jq -r '.items[] | "\(.metadata.name) \(.metadata.annotations["flannel.alpha.coreos.com/public-ip"] // "none")"'
+      args:
+        executable: /bin/bash
+      register: fl_ips
+      changed_when: false
+
+    - ansible.builtin.debug:
+        var: fl_ips.stdout_lines
+
+    - name: Assert no node registered the NAT address
+      ansible.builtin.assert:
+        that:
+          - "'10.0.2.15' not in fl_ips.stdout"
+        fail_msg: "Одна из нод зарегистрировала NAT-адрес — pod-сеть между нодами не заработает"
