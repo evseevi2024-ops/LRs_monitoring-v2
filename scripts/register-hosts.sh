@@ -39,6 +39,13 @@ echo "Template ID: $TEMPLATE_ID"
 
 # Создать хосты
 for NODE in master slave01 slave02 slave03; do
+  EXISTS=$(jq -n --arg h "$NODE" '{jsonrpc:"2.0",method:"host.get",params:{filter:{host:[$h]},output:["hostid"]},id:9}' \
+    | curl -sS -X POST "$ZABBIX_URL" -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d @- \
+    | jq -r '.result | length')
+  if [ "$EXISTS" != "0" ]; then
+    echo "Host $NODE already exists -> skip (idempotent)"
+    continue
+  fi
   NODE_IP=$(kubectl get node "$NODE" -o json | jq -r '.status.addresses[] | select(.type=="InternalIP") | .address')
   echo "Creating host: $NODE ($NODE_IP)"
   curl -sS -X POST "$ZABBIX_URL" \
