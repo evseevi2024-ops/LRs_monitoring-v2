@@ -1,0 +1,33 @@
+[
+  {
+    "proxyid": "1",
+    "name": "proxy-slave03",
+    "proxy_groupid": "0",
+    "local_address": "",
+    "local_port": "10051",
+    "operating_mode": "0",
+    "allowed_addresses": "",
+    "address": "127.0.0.1",
+    "port": "10051",
+    "description": "",
+    "tls_connect": "1",
+    "tls_accept": "1",
+    "tls_issuer": "",
+    "tls_subject": "",
+    "custom_timeouts": "0",
+    "timeout_zabbix_agent": "",
+    "timeout_simple_check": "",
+    "timeout_snmp_agent": "",
+    "timeout_external_check": "",
+    "timeout_db_monitor": "",
+    "timeout_http_agent": "",
+    "timeout_ssh_agent": "",
+    "timeout_telnet_agent": "",
+    "timeout_script": "",
+    "timeout_browser": "",
+    "lastaccess": "1797081366",
+    "version": "70023",
+    "compatibility": "1",
+    "state": "2"
+  }
+]

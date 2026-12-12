@@ -1,0 +1,26 @@
+[
+  {
+    "hostid": "10680",
+    "host": "master",
+    "monitored_by": "0",
+    "proxyid": "0"
+  },
+  {
+    "hostid": "10681",
+    "host": "slave01",
+    "monitored_by": "0",
+    "proxyid": "0"
+  },
+  {
+    "hostid": "10682",
+    "host": "slave02",
+    "monitored_by": "0",
+    "proxyid": "0"
+  },
+  {
+    "hostid": "10683",
+    "host": "slave03",
+    "monitored_by": "1",
+    "proxyid": "1"
+  }
+]
