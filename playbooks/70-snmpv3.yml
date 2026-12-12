@@ -1,0 +1,122 @@
+---
+- name: SNMPv3 authPriv on cluster nodes (LR7 1.a)
+  hosts: k8s_cluster
+  become: true
+  vars:
+    snmp_conf: /etc/snmp/snmpd.conf
+    snmp_persist: /var/lib/snmp/snmpd.conf
+  tasks:
+    - name: Ensure snmp packages present
+      ansible.builtin.apt:
+        name: [snmp, snmpd]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Read persistent USM state
+      ansible.builtin.shell: "grep -c {{ snmpv3_user }} {{ snmp_persist }} 2>/dev/null || true"
+      register: usm
+      changed_when: false
+
+    - name: Assert SNMP credentials are present
+      ansible.builtin.assert:
+        that:
+          - snmpv3_user is defined
+          - vault_snmpv3_auth_pass is defined
+          - vault_snmpv3_priv_pass is defined
+        fail_msg: "SNMP credentials are missing in vault"
+      no_log: true
+
+    - name: Create SNMPv3 user only if absent
+      when: usm.stdout | trim | int == 0
+      block:
+        - name: Stop snmpd for user creation
+          ansible.builtin.systemd:
+            name: snmpd
+            state: stopped
+
+        - name: Add createUser directive
+          ansible.builtin.lineinfile:
+            path: "{{ snmp_persist }}"
+            line: >-
+              createUser {{ snmpv3_user }} {{ snmpv3_auth_proto }}
+              "{{ vault_snmpv3_auth_pass }}" {{ snmpv3_priv_proto }}
+              "{{ vault_snmpv3_priv_pass }}"
+            create: true
+            owner: Debian-snmp
+            group: Debian-snmp
+            mode: "0600"
+          no_log: true
+
+      always:
+        - name: Ensure snmpd running even if creation failed
+          ansible.builtin.systemd:
+            name: snmpd
+            state: started
+
+    - name: Configure snmpd (listen on all, SNMPv3 only)
+      ansible.builtin.copy:
+        dest: "{{ snmp_conf }}"
+        mode: "0644"
+        backup: true
+        content: |
+          # Ansible managed — LR7
+          agentaddress udp:0.0.0.0:161
+          sysLocation Lab
+          sysContact admin@lab.local
+          view all included .1 80
+          rouser {{ snmpv3_user }} priv -V all
+      notify: restart snmpd
+
+    - name: Ensure snmpd enabled and running
+      ansible.builtin.systemd:
+        name: snmpd
+        state: started
+        enabled: true
+
+    - ansible.builtin.meta: flush_handlers
+
+    - name: Wait for UDP 161 listener
+      ansible.builtin.command: ss -lun
+      register: udp_listen
+      until: "':161' in udp_listen.stdout"
+      retries: 10
+      delay: 2
+      changed_when: false
+
+    - name: Local SNMPv3 authPriv check
+      ansible.builtin.command: >
+        snmpget -v3 -l authPriv -u {{ snmpv3_user }}
+        -a {{ snmpv3_auth_proto }} -A {{ vault_snmpv3_auth_pass }}
+        -x {{ snmpv3_priv_proto }} -X {{ vault_snmpv3_priv_pass }}
+        127.0.0.1 1.3.6.1.2.1.1.1.0
+      register: local_check
+      changed_when: false
+      no_log: true
+
+    - ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: local SNMPv3 authPriv OK"
+
+  handlers:
+    - name: restart snmpd
+      ansible.builtin.systemd:
+        name: snmpd
+        state: restarted
+
+- name: Cross-node SNMP verification from master
+  hosts: master_hosts
+  become: true
+  tasks:
+    - name: Query every node by SNMPv3 over the node network
+      ansible.builtin.command: >
+        snmpget -v3 -l authPriv -u {{ snmpv3_user }}
+        -a {{ snmpv3_auth_proto }} -A {{ vault_snmpv3_auth_pass }}
+        -x {{ snmpv3_priv_proto }} -X {{ vault_snmpv3_priv_pass }}
+        {{ hostvars[item].k8s_node_ip }} 1.3.6.1.2.1.1.5.0
+      loop: "{{ groups['k8s_cluster'] }}"
+      register: cross
+      changed_when: false
+      no_log: true
+
+    - ansible.builtin.debug:
+        msg: "{{ cross.results | map(attribute='stdout') | list }}"
