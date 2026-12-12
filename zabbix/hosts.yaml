@@ -1,0 +1,48 @@
+zabbix_export:
+  version: '7.0'
+  host_groups:
+    - uuid: dc579cd7a1a34222933f24f52a68bcd8
+      name: 'Linux servers'
+  hosts:
+    - host: master
+      name: master
+      templates:
+        - name: 'Linux by Zabbix agent active'
+        - name: 'Zabbix server health by Zabbix agent'
+      groups:
+        - name: 'Linux servers'
+      interfaces:
+        - ip: 192.10.1.1
+          interface_ref: if1
+      inventory_mode: DISABLED
+    - host: slave01
+      name: slave01
+      templates:
+        - name: 'Linux by Zabbix agent active'
+      groups:
+        - name: 'Linux servers'
+      interfaces:
+        - ip: 192.10.1.10
+          interface_ref: if1
+      inventory_mode: DISABLED
+    - host: slave02
+      name: slave02
+      templates:
+        - name: 'Linux by Zabbix agent active'
+      groups:
+        - name: 'Linux servers'
+      interfaces:
+        - ip: 192.10.1.11
+          interface_ref: if1
+      inventory_mode: DISABLED
+    - host: slave03
+      name: slave03
+      templates:
+        - name: 'Linux by Zabbix agent active'
+      groups:
+        - name: 'Linux servers'
+      interfaces:
+        - ip: 192.10.1.12
+          interface_ref: if1
+      inventory_mode: DISABLED
+
