@@ -161,3 +161,4 @@ zabbixAgent:
     limits:
       cpu: 100m
       memory: 64Mi
+  ZBX_PASSIVESERVERS: 10.244.0.0/16,192.10.1.0/24,127.0.0.1

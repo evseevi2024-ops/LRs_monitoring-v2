@@ -8,7 +8,6 @@ zabbix_export:
       name: master
       templates:
         - name: 'Linux by Zabbix agent active'
-        - name: 'Zabbix server health by Zabbix agent'
       groups:
         - name: 'Linux servers'
       interfaces:
