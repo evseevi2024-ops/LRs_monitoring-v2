@@ -8,3 +8,5 @@ kubeconfig
 *.retry
 docs/preflight-*.txt
 __pycache__/
+pki/
+*.key

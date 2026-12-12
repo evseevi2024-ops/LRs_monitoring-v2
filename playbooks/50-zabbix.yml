@@ -1,0 +1,87 @@
+---
+- name: Deploy Zabbix server, web and PostgreSQL via Helm
+  hosts: control_plane
+  become: true
+  vars:
+    zbx_chart_version: "7.1.0"
+    zbx_chart_sha256: "35a7bbd391aba7fe1bd03a6a0586a24fb7d0e46763c933651308af361be6fac5"
+    zbx_chart_url: "https://github.com/zabbix-community/helm-zabbix/releases/download/zabbix-7.1.0/zabbix-7.1.0.tgz"
+    zbx_chart_dir: "{{ playbook_dir }}/../charts"
+    zbx_chart_file: "{{ playbook_dir }}/../charts/zabbix-7.1.0.tgz"
+  tasks:
+    - name: Create charts directory
+      ansible.builtin.file:
+        path: "{{ zbx_chart_dir }}"
+        state: directory
+        mode: "0755"
+
+    # Идемпотентно: если файл уже есть и sha256 совпал — скачивание пропускается
+    - name: Fetch chart tarball with integrity check
+      ansible.builtin.get_url:
+        url: "{{ zbx_chart_url }}"
+        dest: "{{ zbx_chart_file }}"
+        checksum: "sha256:{{ zbx_chart_sha256 }}"
+        mode: "0644"
+        timeout: 60
+      register: chart_dl
+      retries: 5
+      delay: 5
+      until: chart_dl is succeeded
+
+    - name: Verify chart checksum explicitly
+      ansible.builtin.command: "sha256sum {{ zbx_chart_file }}"
+      register: sha_out
+      changed_when: false
+      failed_when: zbx_chart_sha256 not in sha_out.stdout
+
+    - name: Save chart default values for the report
+      ansible.builtin.shell: |
+        mkdir -p {{ playbook_dir }}/../docs/vendor
+        helm show values {{ zbx_chart_file }} \
+          > {{ playbook_dir }}/../docs/vendor/zabbix-{{ zbx_chart_version }}-values.yaml
+      args:
+        executable: /bin/bash
+        creates: "{{ playbook_dir }}/../docs/vendor/zabbix-{{ zbx_chart_version }}-values.yaml"
+
+    - name: Write DB secret values from Vault
+      ansible.builtin.copy:
+        dest: /root/.zabbix-db-values.yaml
+        mode: "0600"
+        content: |
+          postgresAccess:
+            password: "{{ vault_zabbix_db_password }}"
+      no_log: true
+
+    # Ставим из локального файла — сеть больше не участвует
+    - name: Install/upgrade Zabbix release
+      ansible.builtin.command: >
+        helm upgrade --install zabbix {{ zbx_chart_file }}
+        --namespace {{ monitoring_namespace }}
+        -f {{ playbook_dir }}/../helm/zabbix-values.yaml
+        -f /root/.zabbix-db-values.yaml
+        --wait --timeout 20m
+      register: helm_out
+
+    - name: Show pods
+      ansible.builtin.command: kubectl -n {{ monitoring_namespace }} get pods -o wide
+      register: pods_out
+      changed_when: false
+
+    - ansible.builtin.debug:
+        var: pods_out.stdout_lines
+
+    - name: Show services
+      ansible.builtin.command: kubectl -n {{ monitoring_namespace }} get svc
+      register: svc_out
+      changed_when: false
+
+    - ansible.builtin.debug:
+        var: svc_out.stdout_lines
+
+    - name: Show PVC
+      ansible.builtin.command: kubectl -n {{ monitoring_namespace }} get pvc
+      register: pvc_out
+      changed_when: false
+
+    - ansible.builtin.debug:
+        var: pvc_out.stdout_lines

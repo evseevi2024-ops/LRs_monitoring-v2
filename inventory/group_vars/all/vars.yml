@@ -11,7 +11,7 @@ k8s_minor: "1.31"
 k8s_pod_cidr: "10.244.0.0/16"
 k8s_service_cidr: "10.96.0.0/12"
 pause_image: "registry.k8s.io/pause:3.10"
-helm_version: "v3.16.3"
+helm_version: "v3.22.1"
 monitoring_namespace: "monitoring"
 snmpv3_user: "monitoring"
 snmpv3_auth_proto: "SHA-256"
@@ -20,3 +20,8 @@ snmpv3_priv_proto: "AES"
 # CNI (пин по проверенному релизу)
 flannel_version: "v0.28.11"
 flannel_namespace: "kube-flannel"
+
+# Storage
+local_path_version: "v0.0.38"
+local_path_namespace: "local-path-storage"
+helper_busybox_image: "docker.io/library/busybox:1.36"

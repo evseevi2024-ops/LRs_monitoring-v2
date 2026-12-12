@@ -1,0 +1,72 @@
+---
+- name: Install local-path storage and prepare monitoring namespace
+  hosts: control_plane
+  become: true
+  tasks:
+    - name: Download pinned local-path-provisioner manifest
+      ansible.builtin.get_url:
+        url: "https://raw.githubusercontent.com/rancher/local-path-provisioner/{{ local_path_version }}/deploy/local-path-storage.yaml"
+        dest: "/root/local-path-storage-{{ local_path_version }}.yaml"
+        mode: "0644"
+
+    # В манифесте helper-pod использует busybox без тега -> пинуем
+    - name: Pin helper pod image (no floating tags)
+      ansible.builtin.replace:
+        path: "/root/local-path-storage-{{ local_path_version }}.yaml"
+        regexp: 'image: docker\.io/library/busybox\n'
+        replace: "image: {{ helper_busybox_image }}\n"
+
+    - name: Apply local-path-provisioner
+      ansible.builtin.command: "kubectl apply -f /root/local-path-storage-{{ local_path_version }}.yaml"
+      register: lpp_apply
+      changed_when: "'created' in lpp_apply.stdout or 'configured' in lpp_apply.stdout"
+
+    - name: Make local-path the default StorageClass
+      ansible.builtin.command: >
+        kubectl patch storageclass local-path
+        -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
+      register: sc_patch
+      changed_when: "'no change' not in sc_patch.stdout"
+
+    - name: Read provisioner memory limit
+      ansible.builtin.command: >
+        kubectl -n {{ local_path_namespace }} get deploy local-path-provisioner
+        -o jsonpath='{.spec.template.spec.containers[0].resources.limits.memory}'
+      register: lpp_lim
+      changed_when: false
+
+    - name: Set resource budget on provisioner
+      ansible.builtin.shell: |
+        kubectl -n {{ local_path_namespace }} patch deploy local-path-provisioner \
+          --type=strategic -p '{"spec":{"template":{"spec":{"containers":[{"name":"local-path-provisioner","resources":{"requests":{"cpu":"10m","memory":"32Mi"},"limits":{"cpu":"100m","memory":"64Mi"}}}]}}}}'
+      args:
+        executable: /bin/bash
+      when: lpp_lim.stdout != '64Mi'
+      changed_when: true
+
+    - name: Wait for provisioner rollout
+      ansible.builtin.command: >
+        kubectl -n {{ local_path_namespace }} rollout status deploy local-path-provisioner --timeout=300s
+      changed_when: false
+
+    - name: Create monitoring namespace
+      ansible.builtin.command: "kubectl create namespace {{ monitoring_namespace }}"
+      register: ns_out
+      changed_when: "'created' in ns_out.stdout"
+      failed_when:
+        - ns_out.rc != 0
+        - "'AlreadyExists' not in ns_out.stderr"
+
+    - name: Show StorageClasses
+      ansible.builtin.command: kubectl get storageclass
+      register: sc_out
+      changed_when: false
+
+    - ansible.builtin.debug:
+        var: sc_out.stdout_lines
+
+    - name: Assert local-path is default
+      ansible.builtin.assert:
+        that:
+          - "'local-path (default)' in sc_out.stdout"
+        fail_msg: "local-path не помечен как default StorageClass"

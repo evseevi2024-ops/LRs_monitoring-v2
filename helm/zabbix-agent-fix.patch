@@ -1,0 +1,15 @@
+--- a/helm/zabbix-values.yaml
++++ b/helm/zabbix-values.yaml
+@@ zabbixAgent:
+   enabled: true
+   runAsSidecar: false
+   runAsDaemonSet: true
+-  hostNetwork: true
++  hostNetwork: false
+   daemonSetHostPID: true
+   hostRootFsMount: true
+   ZBX_PASSIVE_ALLOW: true
+   ZBX_ACTIVE_ALLOW: true
+-  ZBX_SERVER_HOST: "10.244.0.0/16,192.10.1.0/24,127.0.0.1"
++  ZBX_SERVER_HOST: "zabbix-zabbix-server"
+   ZBX_ACTIVESERVERS: "zabbix-zabbix-server:10051"
