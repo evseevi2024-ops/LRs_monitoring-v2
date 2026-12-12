@@ -1,0 +1,136 @@
+---
+- name: Central rsyslog collector with mutual TLS (LR3 1.a/1.b)
+  hosts: master_hosts
+  become: true
+  vars:
+    pki_dir: /etc/rsyslog.d/lab-pki
+    central_dir: /var/log/central
+  tasks:
+    - name: Ensure rsyslog and TLS driver installed
+      ansible.builtin.apt:
+        name: [rsyslog, rsyslog-gnutls]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create PKI directory
+      ansible.builtin.file:
+        path: "{{ pki_dir }}"
+        state: directory
+        mode: "0750"
+
+    - name: Distribute CA and server certificate
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../pki/{{ item }}"
+        dest: "{{ pki_dir }}/{{ item }}"
+        mode: "{{ '0600' if item.endswith('.key') else '0644' }}"
+      loop: [ca.crt, server.crt, server.key]
+      notify: restart rsyslog
+
+    - name: Ensure host group matching agent GID 1995 exists
+      ansible.builtin.group:
+        name: zabbix
+        gid: 1995
+        state: present
+
+    - name: Create central log directory
+      ansible.builtin.file:
+        path: "{{ central_dir }}"
+        state: directory
+        mode: "0750"
+        group: zabbix
+
+    - name: Collector config (imtcp + gtls + x509/name)
+      ansible.builtin.copy:
+        dest: /etc/rsyslog.d/10-lab-collector.conf
+        mode: "0644"
+        content: |
+          global(DefaultNetstreamDriver="gtls"
+                 DefaultNetstreamDriverCAFile="{{ pki_dir }}/ca.crt"
+                 DefaultNetstreamDriverCertFile="{{ pki_dir }}/server.crt"
+                 DefaultNetstreamDriverKeyFile="{{ pki_dir }}/server.key")
+
+          module(load="imtcp"
+                 StreamDriver.Name="gtls"
+                 StreamDriver.Mode="1"
+                 StreamDriver.AuthMode="x509/name"
+                 PermittedPeer=["master","slave01","slave02","slave03","control"])
+          input(type="imtcp" port="6514")
+
+          template(name="LabRemoteFile" type="string"
+                   string="{{ central_dir }}/%HOSTNAME%/%PROGRAMNAME%.log")
+
+          if ($fromhost-ip != '127.0.0.1') and ($fromhost-ip != '::1') then {
+            action(type="omfile" dynaFile="LabRemoteFile"
+                   dirCreateMode="0750" fileCreateMode="0640"
+                   dirGroup="zabbix" fileGroup="zabbix")
+            stop
+          }
+      notify: restart rsyslog
+
+    - name: Rotate central logs (20 GB disk protection)
+      ansible.builtin.copy:
+        dest: /etc/logrotate.d/lab-central
+        mode: "0644"
+        content: |
+          {{ central_dir }}/*/*.log {
+            daily
+            rotate 3
+            size 100M
+            compress
+            missingok
+            notifempty
+            copytruncate
+          }
+
+    - name: Local aggregation rule for master's own logs
+      ansible.builtin.copy:
+        dest: /etc/rsyslog.d/20-lab-local.conf
+        mode: "0644"
+        content: |
+          action(type="omfile" dynaFile="LabRemoteFile"
+                 dirCreateMode="0750" fileCreateMode="0640"
+                 dirGroup="zabbix" fileGroup="zabbix")
+      notify: restart rsyslog
+
+    - name: Normalize ownership and permissions of central logs
+      ansible.builtin.shell: |
+        chgrp -R zabbix {{ central_dir }}
+        find {{ central_dir }} -type d -exec chmod 0750 {} +
+        find {{ central_dir }} -type f -exec chmod 0640 {} +
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Validate config BEFORE restart
+      ansible.builtin.command: rsyslogd -N1
+      changed_when: false
+
+    - name: Ensure rsyslog running
+      ansible.builtin.systemd:
+        name: rsyslog
+        state: started
+        enabled: true
+
+    - name: Apply config changes now
+      ansible.builtin.meta: flush_handlers
+
+    - name: Check TLS port is listening
+      ansible.builtin.command: ss -ltnp
+      register: ss_out
+      changed_when: false
+      failed_when: "':6514' not in ss_out.stdout"
+
+    - name: Validate config syntax
+      ansible.builtin.command: rsyslogd -N1
+      register: syntax
+      changed_when: false
+
+    - ansible.builtin.debug:
+        msg: "collector listening on 6514; rsyslogd -N1 OK"
+
+  handlers:
+    - name: restart rsyslog
+      ansible.builtin.systemd:
+        name: rsyslog
+        state: restarted

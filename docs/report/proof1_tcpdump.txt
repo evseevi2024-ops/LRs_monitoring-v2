@@ -1,0 +1,19 @@
+--- packets captured:
+110
+--- plaintext marker occurrences (must be 0):
+0
+--- control: marker IS in the file on disk:
+10
+--- sample of encrypted payload:
+13:44:10.070272 IP 192.10.1.10.60318 > 192.10.1.1.6514: Flags [F.], seq 1114757919, ack 896591717, win 501, options [nop,nop,TS val 1673168433 ecr 3852353051], length 0
+	0x0000:  4500 0034 b515 4000 4006 038f c00a 010a  E..4..@.@.......
+	0x0010:  c00a 0101 eb9e 1972 4271 db1f 3570 e765  .......rBq..5p.e
+	0x0020:  8011 01f5 a589 0000 0101 080a 63ba 8631  ............c..1
+	0x0030:  e59e 3e1b                                ..>.
+13:44:10.070326 IP 192.10.1.1.6514 > 192.10.1.10.60318: Flags [R], seq 896591717, win 0, length 0
+	0x0000:  4500 0028 0000 4000 4006 b8b0 c00a 0101  E..(..@.@.......
+	0x0010:  c00a 010a 1972 eb9e 3570 e765 0000 0000  .....r..5p.e....
+	0x0020:  5004 0000 0bda 0000                      P.......
+13:44:10.443420 IP 192.10.1.10.43190 > 192.10.1.1.6514: Flags [S], seq 3804842699, win 64240, options [mss 1460,sackOK,TS val 1432330469 ecr 0,nop,wscale 7], length 0
+	0x0000:  4500 003c c17d 4000 4006 f71e c00a 010a  E..<.}@.@.......
+	0x0010:  c00a 0101 a8b6 1972 e2c9 4acb 0000 0000  .......r..J.....

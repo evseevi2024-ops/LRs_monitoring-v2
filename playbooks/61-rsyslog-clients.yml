@@ -1,0 +1,73 @@
+---
+- name: rsyslog TLS clients on nodes and control (LR3 1.a/1.b)
+  hosts: workers:control_plane
+  become: true
+  vars:
+    pki_dir: /etc/rsyslog.d/lab-pki
+    collector_target: "{{ '192.168.10.2' if inventory_hostname == 'control' else '192.10.1.1' }}"
+  tasks:
+    - name: Install rsyslog with gnutls driver
+      ansible.builtin.apt:
+        name: [rsyslog, rsyslog-gnutls]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create PKI and spool directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0750"
+      loop: ["{{ pki_dir }}", /var/spool/rsyslog]
+
+    - name: Distribute CA and per-host client certificate
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../pki/{{ item }}"
+        dest: "{{ pki_dir }}/{{ item }}"
+        mode: "{{ '0600' if item.endswith('.key') else '0644' }}"
+      loop:
+        - ca.crt
+        - "{{ inventory_hostname }}.crt"
+        - "{{ inventory_hostname }}.key"
+      notify: restart rsyslog client
+
+    - name: Forward to central collector over mutual TLS
+      ansible.builtin.copy:
+        dest: /etc/rsyslog.d/20-lab-forward.conf
+        mode: "0644"
+        content: |
+          global(DefaultNetstreamDriver="gtls"
+                 DefaultNetstreamDriverCAFile="{{ pki_dir }}/ca.crt"
+                 DefaultNetstreamDriverCertFile="{{ pki_dir }}/{{ inventory_hostname }}.crt"
+                 DefaultNetstreamDriverKeyFile="{{ pki_dir }}/{{ inventory_hostname }}.key")
+
+          action(type="omfwd"
+                 target="{{ collector_target }}" port="6514" protocol="tcp"
+                 StreamDriver="gtls"
+                 StreamDriverMode="1"
+                 StreamDriverAuthMode="x509/name"
+                 StreamDriverPermittedPeers="logcollector"
+                 queue.type="LinkedList"
+                 queue.filename="labfwd"
+                 queue.maxdiskspace="200M"
+                 queue.saveonshutdown="on"
+                 action.resumeRetryCount="-1")
+      notify: restart rsyslog client
+
+    - name: Ensure rsyslog enabled
+      ansible.builtin.systemd:
+        name: rsyslog
+        state: started
+        enabled: true
+
+    - ansible.builtin.meta: flush_handlers
+
+    - name: Validate config
+      ansible.builtin.command: rsyslogd -N1
+      changed_when: false
+
+  handlers:
+    - name: restart rsyslog client
+      ansible.builtin.systemd:
+        name: rsyslog
+        state: restarted

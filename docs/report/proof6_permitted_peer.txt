@@ -1,0 +1,3 @@
+2026-12-12T13:38:35.086463+03:00 master rsyslogd: peer did not provide a certificate, not permitted to talk to it [v8.2302.0 try https://www.rsyslog.com/e/2085 ]
+2026-12-12T13:44:43.957538+03:00 master rsyslogd: peer did not provide a certificate, not permitted to talk to it [v8.2302.0 try https://www.rsyslog.com/e/2085 ]
+2026-12-12T13:55:38.263959+03:00 master rsyslogd: error: peer name not authorized -  not permitted to talk to it. Names: CN: intruder;  [v8.2302.0 try https://www.rsyslog.com/e/2088 ]

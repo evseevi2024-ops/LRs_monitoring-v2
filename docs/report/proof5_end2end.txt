@@ -1,0 +1,2 @@
+/var/log/central/slave02/proof5.log:1:2026-12-12T13:38:38+03:00 slave02 proof5: PROOF5_1797071916
+--- reached central log

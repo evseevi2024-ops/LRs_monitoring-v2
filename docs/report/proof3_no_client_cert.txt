@@ -1,0 +1,24 @@
+Can't use SSL_get_servername
+CONNECTION ESTABLISHED
+Protocol version: TLSv1.2
+Ciphersuite: ECDHE-RSA-AES256-GCM-SHA384
+Requested Signature Algorithms: RSA+SHA256:rsa_pss_pss_sha256:RSA-PSS+SHA256:ECDSA+SHA256:ed25519:RSA+SHA384:rsa_pss_pss_sha384:RSA-PSS+SHA384:ECDSA+SHA384:ed448:RSA+SHA512:rsa_pss_pss_sha512:RSA-PSS+SHA512:ECDSA+SHA512:RSA+SHA1:ECDSA+SHA1
+Peer certificate: CN = logcollector
+Hash used: SHA256
+Signature type: RSA-PSS
+Verification: OK
+Supported Elliptic Curve Point Formats: uncompressed
+Server Temp Key: X25519, 253 bits
+DONE
+2026-12-12T13:33:58.783737+03:00 master systemd[65451]: Listening on dirmngr.socket - GnuPG network certificate management daemon.
+2026-12-12T13:35:33.232638+03:00 master systemd[65451]: Closed dirmngr.socket - GnuPG network certificate management daemon.
+2026-12-12T13:38:24.002703+03:00 master systemd[67024]: Listening on dirmngr.socket - GnuPG network certificate management daemon.
+2026-12-12T13:38:35.086463+03:00 master rsyslogd: peer did not provide a certificate, not permitted to talk to it [v8.2302.0 try https://www.rsyslog.com/e/2085 ]
+2026-12-12T13:38:37.547235+03:00 master rsyslogd: GnuTLS handshake retry returned error: Decryption has failed.  [v8.2302.0 try https://www.rsyslog.com/e/2083 ]
+2026-12-12T13:38:53.647446+03:00 master systemd[67024]: Closed dirmngr.socket - GnuPG network certificate management daemon.
+2026-12-12T13:39:24.713566+03:00 master systemd[67393]: Listening on dirmngr.socket - GnuPG network certificate management daemon.
+2026-12-12T13:39:34.827256+03:00 master systemd[67393]: Closed dirmngr.socket - GnuPG network certificate management daemon.
+2026-12-12T13:42:15.946651+03:00 master systemd[68148]: Listening on dirmngr.socket - GnuPG network certificate management daemon.
+2026-12-12T13:44:35.842224+03:00 master systemd[68148]: Closed dirmngr.socket - GnuPG network certificate management daemon.
+2026-12-12T13:44:43.527680+03:00 master systemd[69270]: Listening on dirmngr.socket - GnuPG network certificate management daemon.
+2026-12-12T13:44:43.957538+03:00 master rsyslogd: peer did not provide a certificate, not permitted to talk to it [v8.2302.0 try https://www.rsyslog.com/e/2085 ]
