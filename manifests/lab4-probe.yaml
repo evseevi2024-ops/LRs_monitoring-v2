@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab4-probe
+  namespace: monitoring
+data:
+  lab4_probe.py: "#!/usr/bin/env python3\n\"\"\"ЛР4 1.b: кастомный плагин мониторинга.\nПроверяет доступность веб-страницы и суммарный размер логов.\nОтправляет значения в Zabbix по протоколу sender (только stdlib).\n\"\"\"\nimport json, os, socket, struct, time, urllib.request, urllib.error\n\nSERVER = os.environ.get(\"ZBX_SERVER\", \"zabbix-zabbix-server.monitoring.svc\")\nPORT   = int(os.environ.get(\"ZBX_PORT\", \"10051\"))\nURL    = os.environ.get(\"TARGET_URL\", \"http://192.10.1.11:30088/health\")\nLOGDIR = os.environ.get(\"LOG_DIR\", \"/logs\")\nWEBHOST = os.environ.get(\"WEB_HOST\", \"slave02\")\nLOGHOST = os.environ.get(\"LOG_HOST\", \"master\")\nLOGKEY  = os.environ.get(\"LOG_KEY\", \"custom.centrallogs.bytes\")\n\ndef check_http(url):\n    t0 = time.time()\n    try:\n        with urllib.request.urlopen(url, timeout=5) as r:\n            code = r.getcode(); r.read()\n    except urllib.error.HTTPError as e:\n        code = e.code\n    except Exception:\n        code = 0\n    return code, round((time.time() - t0) * 1000, 2)\n\ndef dir_bytes(path):\n    total = 0\n    for root, _dirs, files in os.walk(path):\n        for f in files:\n            try: total += os.path.getsize(os.path.join(root, f))\n            except OSError: pass\n    return total\n\ndef send(data):\n    payload = json.dumps({\"request\": \"sender data\", \"data\": data}).encode()\n    pkt = b\"ZBXD\\x01\" + struct.pack(\"<Q\", len(payload)) + payload\n    with socket.create_connection((SERVER, PORT), timeout=10) as s:\n        s.sendall(pkt)\n        hdr = s.recv(13)\n        if hdr[:4] != b\"ZBXD\":\n            raise RuntimeError(\"bad sender response header: %r\" % hdr[:4])\n        n = struct.unpack(\"<Q\", hdr[5:13])[0]\n        body = b\"\"\n        while len(body) < n:\n            chunk = s.recv(n - len(body))\n            if not chunk: break\n            body += chunk\n    return json.loads(body.decode())\n\nif __name__ == \"__main__\":\n    code, ms = check_http(URL)\n    size = dir_bytes(LOGDIR)\n    data = [\n        {\"host\": WEBHOST, \"key\": \"custom.nginx.code\",        \"value\": str(code)},\n        {\"host\": WEBHOST, \"key\": \"custom.nginx.time\",        \"value\": str(ms)},\n        {\"host\": LOGHOST, \"key\": LOGKEY, \"value\": str(size)},\n    ]\n    print(\"collected:\", json.dumps(data, ensure_ascii=False))\n    print(\"server:\", json.dumps(send(data), ensure_ascii=False))\n"
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: lab4-probe
+  namespace: monitoring
+spec:
+  schedule: '*/1 * * * *'
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          nodeSelector:
+            kubernetes.io/hostname: master
+          tolerations:
+          - key: node-role.kubernetes.io/control-plane
+            operator: Exists
+            effect: NoSchedule
+          containers:
+          - name: probe
+            image: docker.io/library/python:3.12-alpine
+            imagePullPolicy: IfNotPresent
+            command:
+            - python
+            - /app/lab4_probe.py
+            env:
+            - name: TARGET_URL
+              value: http://192.10.1.11:30088/health
+            - name: LOG_DIR
+              value: /logs
+            - name: WEB_HOST
+              value: slave02
+            - name: LOG_HOST
+              value: master
+            resources:
+              requests:
+                cpu: 50m
+                memory: 64Mi
+              limits:
+                cpu: 200m
+                memory: 128Mi
+            volumeMounts:
+            - name: code
+              mountPath: /app
+            - name: logs
+              mountPath: /logs
+              readOnly: true
+          volumes:
+          - name: code
+            configMap:
+              name: lab4-probe
+          - name: logs
+            hostPath:
+              path: /var/log/central
+              type: Directory
