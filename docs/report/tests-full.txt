@@ -32,18 +32,18 @@ PASS t03-zabbix-workload
   ok   slave03: шаблон привязан
 PASS t10-hosts-template
 --- t11-agent-metrics.sh
-  ok   master system.cpu.util (age 59s)
-  ok   master vm.memory.utilization (age 19s)
-  ok   master vfs.fs.dependent.size[/hostfs/root,pused] (age 56s)
-  ok   slave01 system.cpu.util (age 48s)
-  ok   slave01 vm.memory.utilization (age 8s)
-  ok   slave01 vfs.fs.dependent.size[/hostfs/root,pused] (age 45s)
-  ok   slave02 system.cpu.util (age 37s)
-  ok   slave02 vm.memory.utilization (age 57s)
-  ok   slave02 vfs.fs.dependent.size[/hostfs/root,pused] (age 35s)
-  ok   slave03 system.cpu.util (age 27s)
-  ok   slave03 vm.memory.utilization (age 47s)
-  ok   slave03 vfs.fs.dependent.size[/hostfs/root,pused] (age 24s)
+  ok   master system.cpu.util (age 21s)
+  ok   master vm.memory.utilization (age 41s)
+  ok   master vfs.fs.dependent.size[/hostfs/root,pused] (age 18s)
+  ok   slave01 system.cpu.util (age 10s)
+  ok   slave01 vm.memory.utilization (age 30s)
+  ok   slave01 vfs.fs.dependent.size[/hostfs/root,pused] (age 7s)
+  ok   slave02 system.cpu.util (age 60s)
+  ok   slave02 vm.memory.utilization (age 20s)
+  ok   slave02 vfs.fs.dependent.size[/hostfs/root,pused] (age 57s)
+  ok   slave03 system.cpu.util (age 49s)
+  ok   slave03 vm.memory.utilization (age 9s)
+  ok   slave03 vfs.fs.dependent.size[/hostfs/root,pused] (age 46s)
 PASS t11-agent-metrics
 --- t20-log-delivery.sh
   ok   control: маркер в central
@@ -63,7 +63,7 @@ PASS t21-mtls
   ok   slave02 зарегистрирован
   ok   nginx.health.code (200)
   ok   simple check порта (1)
-  ok   код свежий (age 11s)
+  ok   код свежий (age 3s)
   ok   nginx / -> 200
   ok   nginx /health -> 200
   ok   nginx /error -> 500
@@ -84,10 +84,10 @@ PASS t31-plugin-container
 PASS t32-containerd-ns
 --- t40-proxy.sh
   ok   прокси зарегистрирован
-  ok   прокси на связи (age 5s)
+  ok   прокси на связи (age 3s)
   ok   версия известна
   ok   monitored_by (1)
-  ok   SNMP через прокси (age 19s)
+  ok   SNMP через прокси (age 41s)
 PASS t40-proxy
 --- t50-snmp-authpriv.sh
   ok   192.10.1.1 authPriv
@@ -99,61 +99,61 @@ PASS t40-proxy
 PASS t50-snmp-authpriv
 --- t51-snmp-oids.sh
   ok   master snmp.sysUpTime state (0)
-  ok   master snmp.sysUpTime (age 30s)
+  ok   master snmp.sysUpTime (age 53s)
   ok   master snmp.sysName state (0)
-  ok   master snmp.sysName (age 31s)
+  ok   master snmp.sysName (age 53s)
   ok   master snmp.hrSystemUptime state (0)
-  ok   master snmp.hrSystemUptime (age 31s)
+  ok   master snmp.hrSystemUptime (age 53s)
   ok   master snmp.ifOperStatus[enp0s3] state (0)
-  ok   master snmp.ifOperStatus[enp0s3] (age 31s)
+  ok   master snmp.ifOperStatus[enp0s3] (age 53s)
   ok   master snmp.ifSpeed[enp0s3] state (0)
-  ok   master snmp.ifSpeed[enp0s3] (age 31s)
+  ok   master snmp.ifSpeed[enp0s3] (age 53s)
   ok   master snmp.ifInOctets[enp0s3] state (0)
-  ok   master snmp.ifInOctets[enp0s3] (age 31s)
+  ok   master snmp.ifInOctets[enp0s3] (age 53s)
   ok   master snmp.ifOutOctets[enp0s3] state (0)
-  ok   master snmp.ifOutOctets[enp0s3] (age 31s)
+  ok   master snmp.ifOutOctets[enp0s3] (age 53s)
   ok   slave01 snmp.sysUpTime state (0)
-  ok   slave01 snmp.sysUpTime (age 30s)
+  ok   slave01 snmp.sysUpTime (age 53s)
   ok   slave01 snmp.sysName state (0)
-  ok   slave01 snmp.sysName (age 31s)
+  ok   slave01 snmp.sysName (age 53s)
   ok   slave01 snmp.hrSystemUptime state (0)
-  ok   slave01 snmp.hrSystemUptime (age 31s)
+  ok   slave01 snmp.hrSystemUptime (age 53s)
   ok   slave01 snmp.ifOperStatus[enp0s3] state (0)
-  ok   slave01 snmp.ifOperStatus[enp0s3] (age 31s)
+  ok   slave01 snmp.ifOperStatus[enp0s3] (age 53s)
   ok   slave01 snmp.ifSpeed[enp0s3] state (0)
-  ok   slave01 snmp.ifSpeed[enp0s3] (age 31s)
+  ok   slave01 snmp.ifSpeed[enp0s3] (age 53s)
   ok   slave01 snmp.ifInOctets[enp0s3] state (0)
-  ok   slave01 snmp.ifInOctets[enp0s3] (age 31s)
+  ok   slave01 snmp.ifInOctets[enp0s3] (age 53s)
   ok   slave01 snmp.ifOutOctets[enp0s3] state (0)
-  ok   slave01 snmp.ifOutOctets[enp0s3] (age 31s)
+  ok   slave01 snmp.ifOutOctets[enp0s3] (age 53s)
   ok   slave02 snmp.sysUpTime state (0)
-  ok   slave02 snmp.sysUpTime (age 30s)
+  ok   slave02 snmp.sysUpTime (age 53s)
   ok   slave02 snmp.sysName state (0)
-  ok   slave02 snmp.sysName (age 30s)
+  ok   slave02 snmp.sysName (age 53s)
   ok   slave02 snmp.hrSystemUptime state (0)
-  ok   slave02 snmp.hrSystemUptime (age 31s)
+  ok   slave02 snmp.hrSystemUptime (age 53s)
   ok   slave02 snmp.ifOperStatus[enp0s3] state (0)
-  ok   slave02 snmp.ifOperStatus[enp0s3] (age 31s)
+  ok   slave02 snmp.ifOperStatus[enp0s3] (age 53s)
   ok   slave02 snmp.ifSpeed[enp0s3] state (0)
-  ok   slave02 snmp.ifSpeed[enp0s3] (age 31s)
+  ok   slave02 snmp.ifSpeed[enp0s3] (age 53s)
   ok   slave02 snmp.ifInOctets[enp0s3] state (0)
-  ok   slave02 snmp.ifInOctets[enp0s3] (age 31s)
+  ok   slave02 snmp.ifInOctets[enp0s3] (age 53s)
   ok   slave02 snmp.ifOutOctets[enp0s3] state (0)
-  ok   slave02 snmp.ifOutOctets[enp0s3] (age 31s)
+  ok   slave02 snmp.ifOutOctets[enp0s3] (age 53s)
   ok   slave03 snmp.sysUpTime state (0)
-  ok   slave03 snmp.sysUpTime (age 30s)
+  ok   slave03 snmp.sysUpTime (age 52s)
   ok   slave03 snmp.sysName state (0)
-  ok   slave03 snmp.sysName (age 30s)
+  ok   slave03 snmp.sysName (age 53s)
   ok   slave03 snmp.hrSystemUptime state (0)
-  ok   slave03 snmp.hrSystemUptime (age 30s)
+  ok   slave03 snmp.hrSystemUptime (age 53s)
   ok   slave03 snmp.ifOperStatus[enp0s3] state (0)
-  ok   slave03 snmp.ifOperStatus[enp0s3] (age 31s)
+  ok   slave03 snmp.ifOperStatus[enp0s3] (age 53s)
   ok   slave03 snmp.ifSpeed[enp0s3] state (0)
-  ok   slave03 snmp.ifSpeed[enp0s3] (age 31s)
+  ok   slave03 snmp.ifSpeed[enp0s3] (age 53s)
   ok   slave03 snmp.ifInOctets[enp0s3] state (0)
-  ok   slave03 snmp.ifInOctets[enp0s3] (age 31s)
+  ok   slave03 snmp.ifInOctets[enp0s3] (age 53s)
   ok   slave03 snmp.ifOutOctets[enp0s3] state (0)
-  ok   slave03 snmp.ifOutOctets[enp0s3] (age 31s)
+  ok   slave03 snmp.ifOutOctets[enp0s3] (age 53s)
 PASS t51-snmp-oids
 --- t60-traffic-graphs.sh
   ok   master: графиков трафика 5
@@ -167,12 +167,12 @@ PASS t60-traffic-graphs
   ok   триггер существует
   ..   нагрузка 120 с ~200 Мбит/с (без насыщения линка и переполнения Counter32)
   ..   история ifInOctets сразу после нагрузки:
-       15:30:35  208.29 Mbps
-       15:28:35  0.03 Mbps
-       15:27:35  0.02 Mbps
-       15:26:35  0.02 Mbps
-       15:25:35  0.07 Mbps
-       15:24:35  0.02 Mbps
+       15:47:35  6.89 Mbps
+       15:46:35  0.02 Mbps
+       15:45:35  0.02 Mbps
+       15:44:35  0.02 Mbps
+       15:43:35  0.02 Mbps
+       15:42:35  0.02 Mbps
   ok   алерт сработал на пике
   ok   алерт восстановился
 PASS t61-traffic-anomaly
@@ -208,8 +208,8 @@ PASS t71-correlation
   ok   playbooks/70-snmpv3.yml существует
   ok   playbooks/80-apps.yml существует
   ok   playbooks/90-zabbix-objects.yml существует
-  FAIL неотслеживаемые: docs/report/tests-full.txt 
-FAIL t80-repo-hygiene (1)
+  ok   неотслеживаемых файлов нет
+PASS t80-repo-hygiene
 --- t81-idempotency.sh
   ok   register-hosts.sh: rc=0, без ошибок
   ok   lab3-log-items.sh: rc=0, без ошибок
@@ -226,5 +226,4 @@ FAIL t80-repo-hygiene (1)
   ok   lab9-dashboard.sh: rc=0, без ошибок
 PASS t81-idempotency
 
-=== 18 passed, 1 failed, 0 skipped ===
-провалились: t80-repo-hygiene.sh
+=== 19 passed, 0 failed, 0 skipped ===
