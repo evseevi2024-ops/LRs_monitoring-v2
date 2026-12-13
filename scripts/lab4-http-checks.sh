@@ -1,8 +1,20 @@
 #!/bin/bash
 # ЛР4 1.a: HTTP-проверки nginx (аналог check_http) — идемпотентно
 set -uo pipefail
+
+# --- резолв ID по именам (ЛР10 1.c) ---
+source "$(dirname "$0")/lib/zbx.sh"
+zbx_login
+H_MASTER=$(host_id master);   H_SLAVE01=$(host_id slave01)
+H_SLAVE02=$(host_id slave02); H_SLAVE03=$(host_id slave03)
+T_SNMP=$(template_id "Linux by SNMP")
+for v in H_MASTER H_SLAVE01 H_SLAVE02 H_SLAVE03; do
+  [ -n "${!v}" ] || { echo "хост $v не зарегистрирован — сначала scripts/register-hosts.sh" >&2; exit 1; }
+done
+# --- конец пролога ---
+
 ZBX=http://192.168.10.2:30080/api_jsonrpc.php
-HID=10682          # slave02
+HID=$H_SLAVE02          # slave02
 HNAME=slave02
 TARGET=192.10.1.11:30088
 

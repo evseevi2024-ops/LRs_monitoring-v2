@@ -1,6 +1,18 @@
 #!/bin/bash
 # ЛР7 1.b/1.c: явные SNMP-item'ы на существующих хостах (без конфликта шаблонов)
 set -uo pipefail
+
+# --- резолв ID по именам (ЛР10 1.c) ---
+source "$(dirname "$0")/lib/zbx.sh"
+zbx_login
+H_MASTER=$(host_id master);   H_SLAVE01=$(host_id slave01)
+H_SLAVE02=$(host_id slave02); H_SLAVE03=$(host_id slave03)
+T_SNMP=$(template_id "Linux by SNMP")
+for v in H_MASTER H_SLAVE01 H_SLAVE02 H_SLAVE03; do
+  [ -n "${!v}" ] || { echo "хост $v не зарегистрирован — сначала scripts/register-hosts.sh" >&2; exit 1; }
+done
+# --- конец пролога ---
+
 ZBX=http://192.168.10.2:30080/api_jsonrpc.php
 api(){ curl -sS -X POST "$ZBX" -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d @-; }
 TOKEN=$(jq -n '{jsonrpc:"2.0",method:"user.login",params:{username:"Admin",password:"zabbix"},id:1}' \
@@ -30,7 +42,7 @@ mkitem(){ # key name oid vtype units preproc
   else echo "ok: $k"; fi
 }
 
-for pair in master:10680:192.10.1.1 slave01:10681:192.10.1.10 slave02:10682:192.10.1.11 slave03:10683:192.10.1.12; do
+for pair in master:$H_MASTER:192.10.1.1 slave01:$H_SLAVE01:192.10.1.10 slave02:$H_SLAVE02:192.10.1.11 slave03:$H_SLAVE03:192.10.1.12; do
   NAME=${pair%%:*}; rest=${pair#*:}; HID=${rest%%:*}; IP=${rest##*:}
   IFID=$(jq -n --arg h "$HID" '{jsonrpc:"2.0",method:"hostinterface.get",params:{hostids:[$h],output:["interfaceid","type"]},id:1}' \
     | api | jq -r '[.result[]|select(.type=="2")][0].interfaceid')
@@ -57,7 +69,11 @@ EOS
 
     D="LR7: link down $IF on $NAME (SNMP)"
     E=$(jq -n --arg d "$D" '{jsonrpc:"2.0",method:"trigger.get",params:{filter:{description:[$d]},output:["triggerid"]},id:1}' | api | jq -r '.result|length')
-    [ "$E" = "0" ] && jq -n --arg d "$D" --arg e "last(/$NAME/snmp.ifOperStatus[$IF])<>1" \
-      '{jsonrpc:"2.0",method:"trigger.create",params:{description:$d,expression:$e,priority:3},id:1}' | api | jq -c '.result // .error'
+    if [ "$E" = "0" ]; then
+      jq -n --arg d "$D" --arg e "last(/$NAME/snmp.ifOperStatus[$IF])<>1" \
+        '{jsonrpc:"2.0",method:"trigger.create",params:{description:$d,expression:$e,priority:3},id:1}' | api | jq -c '.result // .error'
+    else echo "  trigger exists: $IF"; fi
   done
 done
+
+exit 0

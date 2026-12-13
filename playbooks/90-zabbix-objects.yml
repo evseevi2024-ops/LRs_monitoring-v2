@@ -1,0 +1,49 @@
+---
+- name: Zabbix objects layer (LR2/3/4/6/7/8/9)
+  hosts: control
+  vars:
+    repo: "{{ playbook_dir }}/.."
+    object_scripts:
+      - lab3-log-items.sh        # ЛР3 1.c
+      - lab6-proxy-register.sh   # ЛР6 1.b
+      - lab6-proxy-assign.sh
+      - lab4-http-checks.sh      # ЛР4 1.a
+      - lab4-pg-template.sh
+      - lab4-trapper-items.sh    # ЛР4 1.b/1.c
+      - lab7-snmp-zabbix.sh      # ЛР7 1.a
+      - lab7-snmp-items.sh       # ЛР7 1.b/1.c
+      - lab8-traffic-graphs.sh   # ЛР8 1.a/1.b/1.c
+      - lab8-dashboard.sh
+      - lab9-correlation.sh      # ЛР9 1.a
+      - lab9-dashboard.sh        # ЛР9 1.b
+  tasks:
+    - name: Register hosts in Zabbix
+      ansible.builtin.command: ./scripts/register-hosts.sh
+      args: {chdir: "{{ repo }}"}
+      register: reg
+      changed_when: "'hostids' in reg.stdout"
+
+    - name: Reload configuration cache
+      ansible.builtin.command: >
+        kubectl -n monitoring exec deploy/zabbix-zabbix-server --
+        zabbix_server -R config_cache_reload
+      changed_when: false
+
+    - name: Wait for agents to fetch active checks
+      ansible.builtin.pause: {seconds: 70}
+
+    - name: Apply object scripts in dependency order
+      ansible.builtin.command: "./scripts/{{ item }}"
+      args: {chdir: "{{ repo }}"}
+      loop: "{{ object_scripts }}"
+      register: obj
+      changed_when: >-
+        ('itemids' in obj.stdout) or ('triggerids' in obj.stdout) or
+        ('graphids' in obj.stdout) or ('dashboardids' in obj.stdout) or
+        ('interfaceids' in obj.stdout) or ('proxyids' in obj.stdout)
+
+    - name: Final configuration cache reload
+      ansible.builtin.command: >
+        kubectl -n monitoring exec deploy/zabbix-zabbix-server --
+        zabbix_server -R config_cache_reload
+      changed_when: false

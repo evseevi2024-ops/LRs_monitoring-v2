@@ -1,0 +1,97 @@
+- name: Vendored images present on all nodes
+  hosts: k8s_cluster
+  become: true
+  tasks:
+  - name: Directory for image archives
+    ansible.builtin.file:
+      path: /tmp/lab-images
+      state: directory
+      mode: '0755'
+  - name: Copy image archives (per-file destination)
+    ansible.builtin.copy:
+      src: '{{ item }}'
+      dest: /tmp/lab-images/{{ item | basename }}
+      mode: '0644'
+    loop: '{{ lookup(''fileglob'', playbook_dir + ''/../images/*.tar'', wantlist=True) }}'
+    loop_control:
+      label: '{{ item | basename }}'
+    register: copied
+  - name: Import only newly copied archives
+    ansible.builtin.command: ctr -n k8s.io images import --platform linux/amd64 /tmp/lab-images/{{ item.item | basename }}
+    loop: '{{ copied.results }}'
+    when: item.changed
+    loop_control:
+      label: '{{ item.item | basename }}'
+    changed_when: true
+- name: nginx log pipeline and lab link (LR9 prerequisites)
+  hosts: slave02
+  become: true
+  tasks:
+  - name: imfile reads nginx access log before forwarding rules
+    ansible.builtin.copy:
+      dest: /etc/rsyslog.d/15-lab-nginx.conf
+      mode: '0644'
+      content: "module(load=\"imfile\")\ninput(type=\"imfile\"\n      File=\"/var/log/nginx-demo/access.log\"\n      Tag=\"nginx:\"\n      Severity=\"info\"\n      Facility=\"local6\")\n"
+    notify: restart rsyslog
+  - name: Validate rsyslog config
+    ansible.builtin.command: rsyslogd -N1
+    changed_when: false
+  - name: Persistent dummy link for network-failure simulation
+    ansible.builtin.copy:
+      dest: /etc/systemd/system/labdummy0.service
+      mode: '0644'
+      content: '[Unit]
+
+        Description=Lab dummy interface (LR9 network-failure simulation)
+
+        After=network.target
+
+        [Service]
+
+        Type=oneshot
+
+        RemainAfterExit=yes
+
+        ExecStart=/bin/sh -c ''/usr/sbin/ip link add labdummy0 type dummy 2>/dev/null || true; /usr/sbin/ip link set labdummy0 up''
+
+        ExecStop=/usr/sbin/ip link del labdummy0
+
+        [Install]
+
+        WantedBy=multi-user.target
+
+        '
+    notify: reload systemd
+  - ansible.builtin.meta: flush_handlers
+  - name: Enable and start labdummy0
+    ansible.builtin.systemd:
+      name: labdummy0
+      state: started
+      enabled: true
+      daemon_reload: true
+  handlers:
+  - name: restart rsyslog
+    ansible.builtin.systemd:
+      name: rsyslog
+      state: restarted
+  - name: reload systemd
+    ansible.builtin.systemd:
+      daemon_reload: true
+- name: Apply application manifests
+  hosts: control
+  tasks:
+  - name: Copy manifests
+    ansible.builtin.copy:
+      src: '{{ playbook_dir }}/../manifests/'
+      dest: /root/monitoring2/manifests/
+      mode: '0644'
+  - name: Apply each manifest
+    ansible.builtin.command: kubectl apply -f /root/monitoring2/manifests/{{ item }}
+    loop:
+    - nginx-demo.yaml
+    - lab4-probe.yaml
+    register: applied
+    changed_when: '''configured'' in applied.stdout or ''created'' in applied.stdout'
+  - name: Wait for nginx rollout
+    ansible.builtin.command: kubectl -n monitoring rollout status deploy/nginx-demo --timeout=180s
+    changed_when: false

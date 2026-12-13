@@ -1,6 +1,18 @@
 #!/bin/bash
 # ЛР8: графики in/out по каждому интерфейсу + триггер аномального трафика
 set -uo pipefail
+
+# --- резолв ID по именам (ЛР10 1.c) ---
+source "$(dirname "$0")/lib/zbx.sh"
+zbx_login
+H_MASTER=$(host_id master);   H_SLAVE01=$(host_id slave01)
+H_SLAVE02=$(host_id slave02); H_SLAVE03=$(host_id slave03)
+T_SNMP=$(template_id "Linux by SNMP")
+for v in H_MASTER H_SLAVE01 H_SLAVE02 H_SLAVE03; do
+  [ -n "${!v}" ] || { echo "хост $v не зарегистрирован — сначала scripts/register-hosts.sh" >&2; exit 1; }
+done
+# --- конец пролога ---
+
 ZBX=http://192.168.10.2:30080/api_jsonrpc.php
 api(){ curl -sS -X POST "$ZBX" -H 'Content-Type: application/json' -H "Authorization: Bearer $TOKEN" -d @-; }
 TOKEN=$(jq -n '{jsonrpc:"2.0",method:"user.login",params:{username:"Admin",password:"zabbix"},id:1}' \
@@ -8,7 +20,7 @@ TOKEN=$(jq -n '{jsonrpc:"2.0",method:"user.login",params:{username:"Admin",passw
 
 iid(){ jq -n --arg h "$1" --arg k "$2" '{jsonrpc:"2.0",method:"item.get",params:{hostids:[$h],filter:{key_:[$k]},output:["itemid"]},id:1}' | api | jq -r '.result[0].itemid // empty'; }
 
-for pair in master:10680 slave01:10681 slave02:10682 slave03:10683; do
+for pair in master:$H_MASTER slave01:$H_SLAVE01 slave02:$H_SLAVE02 slave03:$H_SLAVE03; do
   N=${pair%%:*}; H=${pair##*:}
   for IF in $(jq -n --arg h "$H" '{jsonrpc:"2.0",method:"item.get",params:{hostids:[$h],search:{key_:"snmp.ifOperStatus"},output:["key_"]},id:1}' \
               | api | jq -r '.result[].key_' | sed 's/.*\[\(.*\)\]/\1/'); do
