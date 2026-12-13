@@ -48,7 +48,7 @@ ssh slave01 'cat /etc/rsyslog.d/20-lab-forward.conf'   > "$C/rsyslog-client.conf
 ssh slave02 'cat /etc/rsyslog.d/15-lab-nginx.conf'     > "$C/rsyslog-imfile-nginx.conf"
 ssh slave01 'cat /etc/snmp/snmpd.conf'                 > "$C/snmpd.conf"
 ssh slave02 'cat /etc/systemd/system/labdummy0.service' > "$C/labdummy0.service"
-ssh slave03 'cat /etc/zabbix/zabbix_proxy.conf 2>/dev/null || kubectl -n monitoring exec sts/zabbix-zabbix-proxy -- grep -vE "^#|^$" /etc/zabbix/zabbix_proxy.conf' > "$C/zabbix-proxy.conf" 2>/dev/null
+kubectl -n monitoring exec sts/zabbix-zabbix-proxy -- sh -c "grep -vE '^#|^$' /etc/zabbix/zabbix_proxy.conf" > "$C/zabbix-proxy.conf"
 say "configs/ ($(ls "$C" | wc -l) файлов)"
 
 # ---------- объекты Zabbix ----------

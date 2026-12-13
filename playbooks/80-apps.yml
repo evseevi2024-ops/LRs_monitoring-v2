@@ -92,13 +92,8 @@
 - name: Apply application manifests
   hosts: control
   tasks:
-  - name: Copy manifests
-    ansible.builtin.copy:
-      src: '{{ playbook_dir }}/../manifests/'
-      dest: /root/monitoring2/manifests/
-      mode: '0644'
   - name: Apply each manifest
-    ansible.builtin.command: kubectl apply -f /root/monitoring2/manifests/{{ item }}
+    ansible.builtin.command: kubectl apply -f {{ playbook_dir }}/../manifests/{{ item }}
     loop:
     - nginx-demo.yaml
     - lab4-probe.yaml

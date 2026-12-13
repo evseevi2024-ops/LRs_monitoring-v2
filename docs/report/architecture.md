@@ -1,6 +1,6 @@
 # Архитектура стенда
 
-Собрано: 2026-12-13T15:38:29Z
+Собрано: 2026-12-13T16:59:30Z
 
 ## Ноды Kubernetes
 ```
@@ -14,28 +14,28 @@ slave03   Ready    <none>          10d   v1.31.14   192.10.1.12   <none>        
 ## Рабочие нагрузки
 ```
 NAME                                   READY   UP-TO-DATE   AVAILABLE   AGE
-deployment.apps/nginx-demo             1/1     1            1           27h
+deployment.apps/nginx-demo             1/1     1            1           28h
 deployment.apps/zabbix-zabbix-server   1/1     1            1           10d
 deployment.apps/zabbix-zabbix-web      1/1     1            1           10d
 
 NAME                                 DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR   AGE
-daemonset.apps/zabbix-zabbix-agent   4         4         4       4            4           <none>          2d
+daemonset.apps/zabbix-zabbix-agent   4         4         4       4            4           <none>          2d2h
 
 NAME                                   READY   AGE
 statefulset.apps/zabbix-postgresql     1/1     10d
-statefulset.apps/zabbix-zabbix-proxy   1/1     26h
+statefulset.apps/zabbix-zabbix-proxy   1/1     28h
 
 NAME                       SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
-cronjob.batch/lab4-probe   */1 * * * *   <none>     False     0        29s             27h
+cronjob.batch/lab4-probe   */1 * * * *   <none>     False     0        30s             28h
 ```
 
 ## Сервисы и точки доступа
 ```
 NAME                   TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)                           AGE
-nginx-demo             NodePort    10.108.160.91    <none>        80:30088/TCP                      27h
+nginx-demo             NodePort    10.108.160.91    <none>        80:30088/TCP                      28h
 zabbix-postgresql      ClusterIP   10.100.232.21    <none>        5432/TCP                          10d
-zabbix-zabbix-agent    ClusterIP   10.101.68.116    <none>        10050/TCP                         2d
-zabbix-zabbix-proxy    ClusterIP   10.101.170.198   <none>        10051/TCP                         26h
+zabbix-zabbix-agent    ClusterIP   10.101.68.116    <none>        10050/TCP                         2d2h
+zabbix-zabbix-proxy    ClusterIP   10.101.170.198   <none>        10051/TCP                         28h
 zabbix-zabbix-server   NodePort    10.107.215.88    <none>        10051:30051/TCP,10052:31770/TCP   10d
 zabbix-zabbix-web      NodePort    10.108.79.189    <none>        80:30080/TCP                      10d
 ```

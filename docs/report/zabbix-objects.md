@@ -18,7 +18,7 @@ slave03  monitored_by=1 proxyid=1
 
 ## Прокси
 ```
-proxy-slave03 mode=0 version=70023 lastaccess=2026-12-13T15:38:34Z
+proxy-slave03 mode=0 version=70023 lastaccess=2026-12-13T16:59:35Z
 ```
 
 ## Количество item по типам
@@ -1403,8 +1403,8 @@ sev=3 state=0  LR7: link down flannel.1 on slave01 (SNMP)
 sev=3 state=0  LR7: link down flannel.1 on slave02 (SNMP)
 sev=3 state=0  LR7: link down flannel.1 on slave03 (SNMP)
 sev=3 state=0  LR7: link down labdummy0 on slave02 (SNMP)
-sev=3 state=1  LR8: anomalous traffic on master enp0s9 (>1 Mbps, 2m avg)
-sev=4 state=1  LR9: HTTP 500 correlates with traffic peak on master (5m window)
+sev=3 state=0  LR8: anomalous traffic on master enp0s9 (>1 Mbps, 2m avg)
+sev=4 state=0  LR9: HTTP 500 correlates with traffic peak on master (5m window)
 sev=1 state=0  macOS: Configured max number of opened files is too low
 sev=1 state=0  macOS: Configured max number of processes is too low
 sev=2 state=0  macOS: /etc/passwd has been changed
@@ -2532,8 +2532,8 @@ sev=2 state=0  OPNsense: Source tracking table usage is high
 sev=2 state=0  OPNsense: State table usage is high
 sev=3 state=0  OPNsense: Web server is not running
 sev=5 state=0  Oracle: Connection to database is unavailable
-sev=1 state=0  Oracle: Failed to fetch info data
 sev=2 state=0  Oracle: Failed to fetch info data
+sev=1 state=0  Oracle: Failed to fetch info data
 sev=1 state=0  Oracle: Host has been restarted
 sev=1 state=0  Oracle: Host has been restarted
 sev=1 state=0  Oracle: Instance hostname has changed

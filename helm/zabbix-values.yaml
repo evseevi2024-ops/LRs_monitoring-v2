@@ -43,7 +43,7 @@ postgresql:
   enabled: true
   image:
     repository: postgres
-    tag: '16'
+    tag: '16.16'
   nodeSelector:
     lab.role: monitoring-core
   resources:

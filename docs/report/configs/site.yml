@@ -1,5 +1,6 @@
 ---
 # Инфраструктура: от чистой ОС до работающих приложений.
+- import_playbook: playbooks/05-network.yml
 - import_playbook: playbooks/10-os-prepare.yml
 - import_playbook: playbooks/20-runtime-k8s.yml
 - import_playbook: playbooks/30-init-master.yml

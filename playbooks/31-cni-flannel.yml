@@ -2,24 +2,9 @@
   hosts: master_hosts
   become: true
   tasks:
-  - name: Download pinned flannel manifest
-    ansible.builtin.get_url:
-      url: https://github.com/flannel-io/flannel/releases/download/{{ flannel_version }}/kube-flannel.yml
-      dest: /root/kube-flannel-{{ flannel_version }}.yml
-      mode: '0644'
-    delegate_to: localhost
-    become: false
-    run_once: true
-  - name: Bake node-network binding into manifest
-    ansible.builtin.command: python3 {{ playbook_dir }}/../scripts/patch-flannel-manifest.py /root/kube-flannel-{{ flannel_version }}.yml
-    delegate_to: localhost
-    become: false
-    run_once: true
-    register: fl_bake
-    changed_when: '''patched'' in fl_bake.stdout'
-  - name: Ship baked manifest to master
+  - name: Copy vendored flannel manifest
     ansible.builtin.copy:
-      src: /root/kube-flannel-{{ flannel_version }}.yml
+      src: '{{ playbook_dir }}/../manifests/vendor/kube-flannel-{{ flannel_version }}.yml'
       dest: /root/kube-flannel-{{ flannel_version }}.yml
       mode: '0644'
   - name: Apply flannel manifest

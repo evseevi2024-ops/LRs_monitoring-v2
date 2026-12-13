@@ -1,0 +1,10 @@
+# Управляется Ansible (playbooks/05-network.yml). Правки вручную будут перезаписаны.
+source /etc/network/interfaces.d/*
+
+auto lo
+iface lo inet loopback
+
+allow-hotplug enp0s3
+iface enp0s3 inet static
+address 192.10.1.12/24
+gateway 192.10.1.1
