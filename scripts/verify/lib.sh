@@ -18,3 +18,10 @@ fresh(){ local age=$(( $(date +%s) - ${2:-0} ))
   if [ "${2:-0}" -gt 0 ] && [ "$age" -le "$3" ]; then pass "$1 (age ${age}s)"; else bad "$1: age ${age}s > $3s"; fi; }
 need(){ command -v "$1" >/dev/null || skip "нет $1 в PATH"; }
 zbx(){ source "$REPO/scripts/lib/zbx.sh"; zbx_login || skip "Zabbix API недоступен"; }
+
+trig_value(){ jq -n --arg d "$1" '{jsonrpc:"2.0",method:"trigger.get",params:{filter:{description:[$d]},output:["value"]},id:1}' | api | jq -r '.result[0].value // "нет"'; }
+wait_trig(){ local end=$(( $(date +%s) + $3 ))
+  while [ "$(date +%s)" -lt "$end" ]; do
+    [ "$(trig_value "$1")" = "$2" ] && return 0
+    sleep 10
+  done; return 1; }
