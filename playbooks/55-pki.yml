@@ -1,0 +1,38 @@
+- name: Generate PKI for syslog mTLS (LR3 1.b)
+  hosts: control
+  gather_facts: false
+  vars:
+    pki: '{{ playbook_dir }}/../pki'
+  tasks:
+  - name: Generate CA, server and client certificates
+    ansible.builtin.command: bash {{ playbook_dir }}/../scripts/pki/generate-pki.sh
+    args:
+      chdir: '{{ playbook_dir }}/..'
+    changed_when: '''created'' in pki_gen.stdout or ''client cert:'' in pki_gen.stdout'
+    register: pki_gen
+  - name: Assert collector certificate material exists
+    ansible.builtin.stat:
+      path: '{{ pki }}/{{ item }}'
+    loop:
+    - ca.crt
+    - server.crt
+    - server.key
+    register: st
+    failed_when: not st.stat.exists
+  - name: Assert per-host client certificates exist (PermittedPeer)
+    ansible.builtin.stat:
+      path: '{{ pki }}/{{ item }}.crt'
+    loop:
+    - master
+    - slave01
+    - slave02
+    - slave03
+    - control
+    register: cc
+    failed_when: not cc.stat.exists
+  - name: Report generated material
+    ansible.builtin.command: ls -1 {{ pki }}
+    changed_when: false
+    register: ls_pki
+  - ansible.builtin.debug:
+      var: ls_pki.stdout_lines
