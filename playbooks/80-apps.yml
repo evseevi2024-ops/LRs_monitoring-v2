@@ -69,6 +69,18 @@
       state: started
       enabled: true
       daemon_reload: true
+  - name: Plugin code for containerd sandbox
+    ansible.builtin.copy:
+      src: '{{ playbook_dir }}/../plugins/lab4_probe.py'
+      dest: /opt/lab4/lab4_probe.py
+      mode: '0755'
+  - name: Dedicated containerd namespace for plugins
+    ansible.builtin.shell: ctr namespaces create lab 2>/dev/null || true
+    changed_when: false
+  - name: Import python image into lab namespace
+    ansible.builtin.shell: ctr -n lab images ls -q | grep -qx docker.io/library/python:3.12-alpine || ctr -n lab images import --platform linux/amd64 /tmp/lab-images/python_3.12-alpine.tar
+    register: labimp
+    changed_when: '''unpacking'' in labimp.stdout'
   handlers:
   - name: restart rsyslog
     ansible.builtin.systemd:
