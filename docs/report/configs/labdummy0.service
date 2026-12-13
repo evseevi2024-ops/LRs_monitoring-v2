@@ -1,0 +1,10 @@
+[Unit]
+Description=Lab dummy interface (LR9 network-failure simulation)
+After=network.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c '/usr/sbin/ip link add labdummy0 type dummy 2>/dev/null || true; /usr/sbin/ip link set labdummy0 up'
+ExecStop=/usr/sbin/ip link del labdummy0
+[Install]
+WantedBy=multi-user.target

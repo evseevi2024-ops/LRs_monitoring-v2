@@ -1,0 +1,180 @@
+zabbixImageTag: ubuntu-7.0.23
+postgresAccess:
+  user: zabbix
+  database: zabbix
+zabbixProxy:
+  enabled: true
+  replicaCount: 1
+  ZBX_PROXYMODE: 0
+  ZBX_HOSTNAME: proxy-slave03
+  ZBX_SERVER_HOST: zabbix-zabbix-server
+  ZBX_SERVER_PORT: 10051
+  ZBX_DEBUGLEVEL: 3
+  ZBX_TIMEOUT: 10
+  nodeSelector:
+    lab.role: observability
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 300m
+      memory: 192Mi
+zabbixWebService:
+  enabled: false
+zabbixJavaGateway:
+  enabled: false
+zabbixBrowserMonitoring:
+  enabled: false
+ingress:
+  enabled: false
+tolerations:
+- key: node-role.kubernetes.io/control-plane
+  operator: Exists
+  effect: NoSchedule
+helmTestJobs:
+  webConnection:
+    image:
+      tag: '1.36'
+  serverConnection:
+    image:
+      tag: '1.36'
+postgresql:
+  enabled: true
+  image:
+    repository: postgres
+    tag: '16'
+  nodeSelector:
+    lab.role: monitoring-core
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 400m
+      memory: 384Mi
+  persistence:
+    enabled: true
+    storageSize: 5Gi
+  extraRuntimeParameters:
+    max_connections: 40
+    shared_buffers: 96MB
+    effective_cache_size: 192MB
+    work_mem: 2MB
+    maintenance_work_mem: 32MB
+    wal_buffers: 3MB
+zabbixServer:
+  enabled: true
+  replicaCount: 1
+  zabbixServerHA:
+    enabled: false
+  haNodesAutoClean:
+    enabled: false
+  nodeSelector:
+    lab.role: monitoring-core
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 400m
+      memory: 384Mi
+  service:
+    type: NodePort
+    port: 10051
+    nodePort: 30051
+  extraEnv:
+  - name: ZBX_CACHESIZE
+    value: 32M
+  - name: ZBX_HISTORYCACHESIZE
+    value: 16M
+  - name: ZBX_HISTORYINDEXCACHESIZE
+    value: 4M
+  - name: ZBX_TRENDCACHESIZE
+    value: 4M
+  - name: ZBX_VALUECACHESIZE
+    value: 16M
+  - name: ZBX_STARTPOLLERS
+    value: '3'
+  - name: ZBX_STARTTRAPPERS
+    value: '2'
+  - name: ZBX_STARTHTTPPOLLERS
+    value: '1'
+  - name: ZBX_TIMEOUT
+    value: '10'
+zabbixWeb:
+  enabled: true
+  replicaCount: 1
+  nodeSelector:
+    lab.role: monitoring-core
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30080
+  startupProbe:
+    httpGet:
+      path: /ping
+      port: zabbix-web
+      scheme: HTTP
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 60
+  livenessProbe:
+    httpGet:
+      path: /ping
+      port: zabbix-web
+      scheme: HTTP
+    periodSeconds: 20
+    timeoutSeconds: 10
+    failureThreshold: 6
+  readinessProbe:
+    httpGet:
+      path: /ping
+      port: zabbix-web
+      scheme: HTTP
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 6
+  extraEnv:
+  - name: ZBX_SERVER_NAME
+    value: Lab Monitoring
+  - name: PHP_TZ
+    value: Europe/Moscow
+  - name: ZBX_SERVER_HOST
+    value: zabbix-zabbix-server
+  - name: PHP_FPM_PM
+    value: ondemand
+  - name: PHP_FPM_PM_MAX_CHILDREN
+    value: '3'
+  - name: PHP_FPM_PM_MAX_REQUESTS
+    value: '200'
+zabbixAgent:
+  enabled: true
+  runAsSidecar: false
+  runAsDaemonSet: true
+  hostNetwork: true
+  daemonSetHostPID: true
+  hostRootFsMount: true
+  ZBX_PASSIVE_ALLOW: true
+  ZBX_ACTIVE_ALLOW: true
+  ZBX_SERVER_HOST: zabbix-zabbix-server
+  ZBX_ACTIVESERVERS: zabbix-zabbix-proxy:10051
+  ZBX_TIMEOUT: 10
+  extraEnv:
+  - name: ZBX_REFRESHACTIVECHECKS
+    value: '60'
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+  ZBX_PASSIVESERVERS: 10.244.0.0/16,192.10.1.0/24,127.0.0.1

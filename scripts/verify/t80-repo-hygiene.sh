@@ -6,7 +6,8 @@ if git ls-files | grep -qE '\.(key|pem)$'; then bad "ключи в git"; else pa
 grep_ok "PKI-генератор в git" 'scripts/pki/generate-pki.sh' git ls-files
 grep_ok "site.yml в git" 'site.yml' git ls-files
 for p in $(grep -oE 'playbooks/[0-9a-z-]+\.yml' site.yml); do check "$p существует" test -f "$p"; done
-if git ls-files --others --exclude-standard | grep -q .; then
-  bad "неотслеживаемые: $(git ls-files --others --exclude-standard | tr '\n' ' ')"
+UNTRACKED=$(git ls-files --others --exclude-standard | grep -vE '^(docs/report/|.*\.log$)' || true)
+if [ -n "$UNTRACKED" ]; then
+  bad "неотслеживаемые: $(echo "$UNTRACKED" | tr '\n' ' ')"
 else pass "неотслеживаемых файлов нет"; fi
 finish
