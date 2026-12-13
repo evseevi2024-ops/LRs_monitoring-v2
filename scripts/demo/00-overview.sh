@@ -1,0 +1,17 @@
+#!/bin/bash
+# Архитектура и точки доступа — вступление к демонстрации.
+source "$(dirname "$0")/lib.sh"
+say "Стенд: 5 VM, Kubernetes на 4 нодах"
+note "control — Ansible/kubectl; master — control-plane + syslog-коллектор"
+note "slave01 — Zabbix server/web/PostgreSQL; slave02 — приложения; slave03 — Zabbix proxy"
+run "kubectl get nodes -o wide"
+say "Компоненты мониторинга"
+run "kubectl -n monitoring get deploy,ds,sts,cronjob"
+say "Точки доступа"
+note "Zabbix UI    http://192.168.10.2:30080"
+note "nginx-demo   http://192.168.10.2:30088  (/health -> 200, /error -> 500)"
+run "curl -sS -o /dev/null -w 'zabbix=%{http_code}\n' http://192.168.10.2:30080/"
+run "curl -sS -o /dev/null -w 'nginx=%{http_code}\n' http://192.168.10.2:30088/"
+say "Автоматизация: одна команда разворачивает всё"
+run "grep -c import_playbook $REPO/site.yml"
+note "плейбуков в site.yml; повторный прогон даёт changed=0"
