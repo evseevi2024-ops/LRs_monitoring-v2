@@ -33,6 +33,19 @@
     register: fl_container
     changed_when: false
     failed_when: fl_container.stdout != 'kube-flannel'
+  - name: Count duplicate env names in flannel DS
+    ansible.builtin.shell: kubectl -n {{ flannel_namespace }} get ds kube-flannel-ds -o json | jq '[.spec.template.spec.containers[0].env[].name] | length - (unique|length)'
+    args:
+      executable: /bin/bash
+    register: fl_dup
+    changed_when: false
+  - name: Deduplicate flannel env (residue of old JSON patches)
+    ansible.builtin.shell: ENV=$(kubectl -n {{ flannel_namespace }} get ds kube-flannel-ds -o json | jq -c '[.spec.template.spec.containers[0].env | group_by(.name)[] | .[0]]'); kubectl -n {{ flannel_namespace }} patch ds kube-flannel-ds --type=json -p "[{\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/env\",\"value\":$ENV}]"
+    args:
+      executable: /bin/bash
+    when: fl_dup.stdout | int > 0
+    register: fl_dedup
+    changed_when: '''patched'' in fl_dedup.stdout'
   - name: Read current flannel args
     ansible.builtin.command: 'kubectl -n {{ flannel_namespace }} get ds kube-flannel-ds -o jsonpath=''{.spec.template.spec.containers[0].args}''
 
