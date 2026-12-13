@@ -1,6 +1,5 @@
 ---
 # Инфраструктура: от чистой ОС до работающих приложений.
-- import_playbook: playbooks/05-network.yml
 - import_playbook: playbooks/10-os-prepare.yml
 - import_playbook: playbooks/20-runtime-k8s.yml
 - import_playbook: playbooks/30-init-master.yml
@@ -9,6 +8,7 @@
 - import_playbook: playbooks/40-kubeconfig-control.yml
 - import_playbook: playbooks/41-storage.yml
 - import_playbook: playbooks/50-zabbix.yml
+- import_playbook: playbooks/55-pki.yml
 - import_playbook: playbooks/60-rsyslog-collector.yml
 - import_playbook: playbooks/61-rsyslog-clients.yml
 - import_playbook: playbooks/70-snmpv3.yml

@@ -12,30 +12,18 @@ say(){ printf '  %s\n' "$1"; }
 {
   echo "# Архитектура стенда"
   echo; echo "Собрано: $(date -u +%FT%TZ)"; echo
-  echo "## Ноды Kubernetes"; echo '```'
   kubectl get nodes -o wide
-  echo '```'; echo
-  echo "## Рабочие нагрузки"; echo '```'
   kubectl -n monitoring get deploy,ds,sts,cronjob
-  echo '```'; echo
-  echo "## Сервисы и точки доступа"; echo '```'
   kubectl -n monitoring get svc
-  echo '```'; echo
-  echo "## Хранилище"; echo '```'
   kubectl -n monitoring get pvc
   kubectl get storageclass
-  echo '```'; echo
-  echo "## Версии"; echo '```'
   ssh master 'kubelet --version; containerd --version; rsyslogd -v | head -1; snmpd --version 2>&1 | head -2'
   helm version --short
-  echo '```'; echo
-  echo "## Сеть нод"; echo '```'
   for n in master slave01 slave02 slave03; do
     printf '%-8s ' "$n"; ssh "$n" "ip -4 -br addr show | grep -v ' lo '" | tr '\n' ';'; echo
   done
-  echo '```'
-} > "$R/architecture.md"
-say "architecture.md"
+} > "$R/architecture.txt"
+say "architecture.txt"
 
 # ---------- конфиги ----------
 cp helm/zabbix-values.yaml            "$C/helm-zabbix-values.yaml"
@@ -55,34 +43,22 @@ say "configs/ ($(ls "$C" | wc -l) файлов)"
 source scripts/lib/zbx.sh; zbx_login
 {
   echo "# Объекты мониторинга Zabbix"; echo
-  echo "## Хосты и шаблоны"; echo '```'
   jq -n '{jsonrpc:"2.0",method:"host.get",params:{output:["host","status","monitored_by","proxyid"],selectParentTemplates:["name"],selectInterfaces:["type","ip","port"]},id:1}' \
    | api | jq -r '.result[]|"\(.host)  monitored_by=\(.monitored_by) proxyid=\(.proxyid)\n  шаблоны: \([.parentTemplates[].name]|join(", "))\n  интерфейсы: \([.interfaces[]|"type\(.type) \(.ip):\(.port)"]|join(", "))"'
-  echo '```'; echo
-  echo "## Прокси"; echo '```'
   jq -n '{jsonrpc:"2.0",method:"proxy.get",params:{output:"extend"},id:1}' | api \
    | jq -r '.result[]|"\(.name) mode=\(.operating_mode) version=\(.version) lastaccess=\(.lastaccess|tonumber|strftime("%FT%TZ"))"'
-  echo '```'; echo
-  echo "## Количество item по типам"; echo '```'
   for t in 0 7 3 19 20 2 15; do
     n=$(jq -n --argjson t "$t" '{jsonrpc:"2.0",method:"item.get",params:{filter:{type:$t},countOutput:true},id:1}' | api | jq -r '.result')
     printf 'type %-3s %s\n' "$t" "$n"
   done
-  echo '```'; echo
-  echo "## Триггеры"; echo '```'
   jq -n '{jsonrpc:"2.0",method:"trigger.get",params:{output:["description","priority","value"],filter:{flags:0},sortfield:"description"},id:1}' \
    | api | jq -r '.result[]|"sev=\(.priority) state=\(.value)  \(.description)"'
-  echo '```'; echo
-  echo "## Графики"; echo '```'
   jq -n '{jsonrpc:"2.0",method:"graph.get",params:{output:["name"],selectHosts:["host"]},id:1}' \
    | api | jq -r '.result[]|"\(.hosts[0].host // "-"): \(.name)"' | sort
-  echo '```'; echo
-  echo "## Дашборды"; echo '```'
   jq -n '{jsonrpc:"2.0",method:"dashboard.get",params:{output:["name","dashboardid"]},id:1}' | api \
    | jq -r '.result[]|"\(.dashboardid)  \(.name)"'
-  echo '```'
-} > "$R/zabbix-objects.md"
-say "zabbix-objects.md"
+} > "$R/zabbix-objects.txt"
+say "zabbix-objects.txt"
 
 # ---------- карта покрытия ----------
 {
@@ -119,8 +95,8 @@ say "zabbix-objects.md"
   echo "  сценарий корреляции 1.d реализован средствами Zabbix"
   echo "- ЛР7 1.d, ЛР8 1.d (Cisco ISR/Catalyst, GNS3) — оборудование недоступно"
   echo "- ЛР5 — выполняется вручную через UI"
-} > "$R/coverage.md"
-say "coverage.md"
+} > "$R/coverage.txt"
+say "coverage.txt"
 
 # ---------- индекс ----------
 {
@@ -128,15 +104,15 @@ say "coverage.md"
   echo "Собрано: $(date -u +%FT%TZ)"; echo
   echo "| Документ | Содержание |"
   echo "|---|---|"
-  echo "| [architecture.md](architecture.md) | ноды, нагрузки, сервисы, версии, сеть |"
-  echo "| [coverage.md](coverage.md) | карта покрытия заданий и невыполненные пункты |"
-  echo "| [zabbix-objects.md](zabbix-objects.md) | хосты, шаблоны, прокси, item, триггеры, графики, дашборды |"
+  echo "| [architecture.txt](architecture.txt) | ноды, нагрузки, сервисы, версии, сеть |"
+  echo "| [coverage.txt](coverage.txt) | карта покрытия заданий и невыполненные пункты |"
+  echo "| [zabbix-objects.txt](zabbix-objects.txt) | хосты, шаблоны, прокси, item, триггеры, графики, дашборды |"
   echo "| [configs/](configs/) | фактические конфигурации компонентов |"
   echo "| [tests-full.txt](tests-full.txt) | результат полного прогона тестов |"
   echo "| proof1..6_*.txt | доказательства шифрования логов (ЛР3 1.b) |"; echo
   echo "Секреты в отчёт не включены: Ansible Vault, приватные ключи PKI,"
   echo "USM-файл snmpd и файл паролей БД исключены намеренно."
-} > "$R/summary.md"
-say "summary.md"
+} > "$R/summary.txt"
+say "summary.txt"
 
 echo "Готово: $R"
