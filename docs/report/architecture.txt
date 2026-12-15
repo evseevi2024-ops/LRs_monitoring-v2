@@ -1,6 +1,6 @@
 # Архитектура стенда
 
-Собрано: 2026-12-15T23:27:00Z
+Собрано: 2026-12-15T23:27:33Z
 
 NAME      STATUS   ROLES           AGE     VERSION    INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION   CONTAINER-RUNTIME
 master    Ready    control-plane   7h17m   v1.31.14   192.10.1.1    <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-56-amd64   containerd://1.6.20
@@ -8,28 +8,28 @@ slave01   Ready    <none>          6h30m   v1.31.14   192.10.1.10   <none>      
 slave02   Ready    <none>          6h30m   v1.31.14   192.10.1.11   <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-56-amd64   containerd://1.6.20
 slave03   Ready    <none>          6h30m   v1.31.14   192.10.1.12   <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-56-amd64   containerd://1.6.20
 NAME                                   READY   UP-TO-DATE   AVAILABLE   AGE
-deployment.apps/nginx-demo             1/1     1            1           6h2m
-deployment.apps/zabbix-zabbix-server   1/1     1            1           6h27m
-deployment.apps/zabbix-zabbix-web      1/1     1            1           6h27m
+deployment.apps/nginx-demo             1/1     1            1           6h3m
+deployment.apps/zabbix-zabbix-server   1/1     1            1           6h28m
+deployment.apps/zabbix-zabbix-web      1/1     1            1           6h28m
 
 NAME                                 DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR   AGE
-daemonset.apps/zabbix-zabbix-agent   4         4         4       4            4           <none>          6h27m
+daemonset.apps/zabbix-zabbix-agent   4         4         4       4            4           <none>          6h28m
 
 NAME                                   READY   AGE
-statefulset.apps/zabbix-postgresql     1/1     6h27m
-statefulset.apps/zabbix-zabbix-proxy   1/1     6h27m
+statefulset.apps/zabbix-postgresql     1/1     6h28m
+statefulset.apps/zabbix-zabbix-proxy   1/1     6h28m
 
 NAME                       SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
-cronjob.batch/lab4-probe   */1 * * * *   <none>     False     0        3h58m           6h2m
+cronjob.batch/lab4-probe   */1 * * * *   <none>     False     0        33s             6h3m
 NAME                   TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)                           AGE
-nginx-demo             NodePort    10.104.25.162    <none>        80:30088/TCP                      6h2m
-zabbix-postgresql      ClusterIP   10.107.214.135   <none>        5432/TCP                          6h27m
-zabbix-zabbix-agent    ClusterIP   10.101.233.144   <none>        10050/TCP                         6h27m
-zabbix-zabbix-proxy    ClusterIP   10.103.253.100   <none>        10051/TCP                         6h27m
-zabbix-zabbix-server   NodePort    10.110.135.166   <none>        10051:30051/TCP,10052:30324/TCP   6h27m
-zabbix-zabbix-web      NodePort    10.103.100.69    <none>        80:30080/TCP                      6h27m
+nginx-demo             NodePort    10.104.25.162    <none>        80:30088/TCP                      6h3m
+zabbix-postgresql      ClusterIP   10.107.214.135   <none>        5432/TCP                          6h28m
+zabbix-zabbix-agent    ClusterIP   10.101.233.144   <none>        10050/TCP                         6h28m
+zabbix-zabbix-proxy    ClusterIP   10.103.253.100   <none>        10051/TCP                         6h28m
+zabbix-zabbix-server   NodePort    10.110.135.166   <none>        10051:30051/TCP,10052:30324/TCP   6h28m
+zabbix-zabbix-web      NodePort    10.103.100.69    <none>        80:30080/TCP                      6h28m
 NAME                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-postgresql-data-zabbix-postgresql-0   Bound    pvc-c5daadc1-7378-44cd-a3e9-b45bdc85435a   5Gi        RWO            local-path     <unset>                 6h27m
+postgresql-data-zabbix-postgresql-0   Bound    pvc-c5daadc1-7378-44cd-a3e9-b45bdc85435a   5Gi        RWO            local-path     <unset>                 6h28m
 NAME                   PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
 local-path (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  6h28m
 Kubernetes v1.31.14
