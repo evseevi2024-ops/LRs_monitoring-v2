@@ -1,37 +1,37 @@
 # Архитектура стенда
 
-Собрано: 2026-12-13T17:34:36Z
+Собрано: 2026-12-15T23:27:00Z
 
-NAME      STATUS   ROLES           AGE   VERSION    INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION   CONTAINER-RUNTIME
-master    Ready    control-plane   10d   v1.31.14   192.10.1.1    <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-57-amd64   containerd://1.6.20
-slave01   Ready    <none>          10d   v1.31.14   192.10.1.10   <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-57-amd64   containerd://1.6.20
-slave02   Ready    <none>          10d   v1.31.14   192.10.1.11   <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-57-amd64   containerd://1.6.20
-slave03   Ready    <none>          10d   v1.31.14   192.10.1.12   <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-57-amd64   containerd://1.6.20
+NAME      STATUS   ROLES           AGE     VERSION    INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION   CONTAINER-RUNTIME
+master    Ready    control-plane   7h17m   v1.31.14   192.10.1.1    <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-56-amd64   containerd://1.6.20
+slave01   Ready    <none>          6h30m   v1.31.14   192.10.1.10   <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-56-amd64   containerd://1.6.20
+slave02   Ready    <none>          6h30m   v1.31.14   192.10.1.11   <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-56-amd64   containerd://1.6.20
+slave03   Ready    <none>          6h30m   v1.31.14   192.10.1.12   <none>        Debian GNU/Linux 12 (bookworm)   6.1.0-56-amd64   containerd://1.6.20
 NAME                                   READY   UP-TO-DATE   AVAILABLE   AGE
-deployment.apps/nginx-demo             1/1     1            1           29h
-deployment.apps/zabbix-zabbix-server   1/1     1            1           10d
-deployment.apps/zabbix-zabbix-web      1/1     1            1           10d
+deployment.apps/nginx-demo             1/1     1            1           6h2m
+deployment.apps/zabbix-zabbix-server   1/1     1            1           6h27m
+deployment.apps/zabbix-zabbix-web      1/1     1            1           6h27m
 
 NAME                                 DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR   AGE
-daemonset.apps/zabbix-zabbix-agent   4         4         4       4            4           <none>          2d2h
+daemonset.apps/zabbix-zabbix-agent   4         4         4       4            4           <none>          6h27m
 
 NAME                                   READY   AGE
-statefulset.apps/zabbix-postgresql     1/1     10d
-statefulset.apps/zabbix-zabbix-proxy   1/1     28h
+statefulset.apps/zabbix-postgresql     1/1     6h27m
+statefulset.apps/zabbix-zabbix-proxy   1/1     6h27m
 
 NAME                       SCHEDULE      TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
-cronjob.batch/lab4-probe   */1 * * * *   <none>     False     0        36s             29h
+cronjob.batch/lab4-probe   */1 * * * *   <none>     False     0        3h58m           6h2m
 NAME                   TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)                           AGE
-nginx-demo             NodePort    10.108.160.91    <none>        80:30088/TCP                      29h
-zabbix-postgresql      ClusterIP   10.100.232.21    <none>        5432/TCP                          10d
-zabbix-zabbix-agent    ClusterIP   10.101.68.116    <none>        10050/TCP                         2d2h
-zabbix-zabbix-proxy    ClusterIP   10.101.170.198   <none>        10051/TCP                         28h
-zabbix-zabbix-server   NodePort    10.107.215.88    <none>        10051:30051/TCP,10052:31770/TCP   10d
-zabbix-zabbix-web      NodePort    10.108.79.189    <none>        80:30080/TCP                      10d
+nginx-demo             NodePort    10.104.25.162    <none>        80:30088/TCP                      6h2m
+zabbix-postgresql      ClusterIP   10.107.214.135   <none>        5432/TCP                          6h27m
+zabbix-zabbix-agent    ClusterIP   10.101.233.144   <none>        10050/TCP                         6h27m
+zabbix-zabbix-proxy    ClusterIP   10.103.253.100   <none>        10051/TCP                         6h27m
+zabbix-zabbix-server   NodePort    10.110.135.166   <none>        10051:30051/TCP,10052:30324/TCP   6h27m
+zabbix-zabbix-web      NodePort    10.103.100.69    <none>        80:30080/TCP                      6h27m
 NAME                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-postgresql-data-zabbix-postgresql-0   Bound    pvc-5d342311-8322-4af7-ba8e-1db77555a623   5Gi        RWO            local-path     <unset>                 10d
+postgresql-data-zabbix-postgresql-0   Bound    pvc-c5daadc1-7378-44cd-a3e9-b45bdc85435a   5Gi        RWO            local-path     <unset>                 6h27m
 NAME                   PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
-local-path (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  10d
+local-path (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  6h28m
 Kubernetes v1.31.14
 containerd github.com/containerd/containerd 1.6.20~ds1 1.6.20~ds1-1+deb12u3
 rsyslogd  8.2302.0 (aka 2023.02) compiled with:
@@ -41,4 +41,4 @@ v3.22.1+gd6c1a0e
 master   lo               UNKNOWN        127.0.0.1/8 ;enp0s3           UP             10.0.2.15/24 ;enp0s8           UP             192.168.10.2/24 ;enp0s9           UP             192.10.1.1/24 ;flannel.1        UNKNOWN        10.244.0.0/32 ;cni0             UP             10.244.0.1/24 ;
 slave01  lo               UNKNOWN        127.0.0.1/8 ;enp0s3           UP             192.10.1.10/24 ;flannel.1        UNKNOWN        10.244.1.0/32 ;cni0             UP             10.244.1.1/24 ;
 slave02  lo               UNKNOWN        127.0.0.1/8 ;enp0s3           UP             192.10.1.11/24 ;flannel.1        UNKNOWN        10.244.2.0/32 ;cni0             UP             10.244.2.1/24 ;
-slave03  lo               UNKNOWN        127.0.0.1/8 ;enp0s3           UP             192.10.1.12/24 ;flannel.1        UNKNOWN        10.244.3.0/32 ;cni0             UP             10.244.3.1/24 ;
+slave03  lo               UNKNOWN        127.0.0.1/8 ;enp0s3           UP             192.10.1.12/24 ;flannel.1        UNKNOWN        10.244.4.0/32 ;cni0             UP             10.244.4.1/24 ;
