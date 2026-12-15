@@ -69,6 +69,11 @@
       state: started
       enabled: true
       daemon_reload: true
+  - name: Plugin sandbox directory
+    ansible.builtin.file:
+      path: /opt/lab4
+      state: directory
+      mode: '0755'
   - name: Plugin code for containerd sandbox
     ansible.builtin.copy:
       src: '{{ playbook_dir }}/../plugins/lab4_probe.py'

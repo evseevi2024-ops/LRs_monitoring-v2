@@ -1,7 +1,97 @@
+- name: Node NAT so slave nodes reach the internet via master
+  hosts: master_hosts
+  become: true
+  tasks:
+  - name: Ensure iptables present on master
+    ansible.builtin.apt:
+      name: iptables
+      state: present
+      update_cache: true
+  - name: Persist IPv4 forwarding for node NAT
+    ansible.builtin.copy:
+      dest: /etc/sysctl.d/99-lab-nat.conf
+      content: 'net.ipv4.ip_forward = 1
+
+        '
+      mode: '0644'
+    register: nat_sysctl
+  - name: Apply forwarding now
+    ansible.builtin.command: sysctl -p /etc/sysctl.d/99-lab-nat.conf
+    when: nat_sysctl.changed
+    changed_when: true
+  - name: Persistent MASQUERADE unit (idempotent, kube/flannel chains untouched)
+    ansible.builtin.copy:
+      dest: /etc/systemd/system/lab-nat.service
+      mode: '0644'
+      content: '[Unit]
+
+        Description=MASQUERADE for node network (slaves reach internet via master)
+
+        After=network-online.target
+
+        Wants=network-online.target
+
+        [Service]
+
+        Type=oneshot
+
+        RemainAfterExit=yes
+
+        ExecStart=/bin/sh -c ''/usr/sbin/iptables -t nat -C POSTROUTING -o {{ nat_iface }} -j MASQUERADE 2>/dev/null || /usr/sbin/iptables -t nat -A POSTROUTING -o {{ nat_iface }} -j MASQUERADE''
+
+        [Install]
+
+        WantedBy=multi-user.target
+
+        '
+  - name: Enable and start node NAT
+    ansible.builtin.systemd:
+      name: lab-nat
+      state: started
+      enabled: true
+      daemon_reload: true
+  - name: Verify MASQUERADE rule is present
+    ansible.builtin.command: iptables -t nat -C POSTROUTING -o {{ nat_iface }} -j MASQUERADE
+    changed_when: false
+  - name: Verify forwarding is enabled
+    ansible.builtin.command: sysctl -n net.ipv4.ip_forward
+    changed_when: false
+    register: fwd
+    failed_when: fwd.stdout.strip() != '1'
 - name: Prepare OS for Kubernetes
   hosts: k8s_cluster
   become: true
   tasks:
+  - name: Configure static DNS
+    block:
+    - name: Stop systemd-resolved
+      ansible.builtin.systemd:
+        name: systemd-resolved
+        state: stopped
+        enabled: false
+      failed_when: false
+    - name: Stat resolv.conf
+      ansible.builtin.stat:
+        path: /etc/resolv.conf
+      register: resolv_conf_stat
+    - name: Remove managed resolv.conf symlink
+      ansible.builtin.file:
+        path: /etc/resolv.conf
+        state: absent
+      when: resolv_conf_stat.stat.islnk | default(false)
+    - name: Write static resolv.conf
+      ansible.builtin.copy:
+        dest: /etc/resolv.conf
+        mode: '0644'
+        content: '{% for s in dns_servers %}
+
+          nameserver {{ s }}
+
+          {% endfor %}
+
+          options timeout:2 attempts:2
+
+          '
   - name: Set timezone
     community.general.timezone:
       name: '{{ timezone }}'
@@ -72,36 +162,6 @@
       reload: true
       state: present
     loop: '{{ sysctl_params | dict2items }}'
-  - name: Configure static DNS
-    block:
-    - name: Stop systemd-resolved
-      ansible.builtin.systemd:
-        name: systemd-resolved
-        state: stopped
-        enabled: false
-      failed_when: false
-    - name: Stat resolv.conf
-      ansible.builtin.stat:
-        path: /etc/resolv.conf
-      register: resolv_conf_stat
-    - name: Remove managed resolv.conf symlink
-      ansible.builtin.file:
-        path: /etc/resolv.conf
-        state: absent
-      when: resolv_conf_stat.stat.islnk | default(false)
-    - name: Write static resolv.conf
-      ansible.builtin.copy:
-        dest: /etc/resolv.conf
-        mode: '0644'
-        content: '{% for s in dns_servers %}
-
-          nameserver {{ s }}
-
-          {% endfor %}
-
-          options timeout:2 attempts:2
-
-          '
   - name: Verify DNS and Internet access
     ansible.builtin.command: 'curl -sS -o /dev/null -w ''%{http_code}'' --max-time 15 https://registry.k8s.io/v2/
 
@@ -121,46 +181,3 @@
       that:
       - swap_live.stdout | length == 0
       fail_msg: Swap всё ещё включён — проверьте /etc/fstab
-- name: Node NAT so slave nodes reach the internet via master
-  hosts: master_hosts
-  become: true
-  tasks:
-  - name: Persistent MASQUERADE unit (idempotent, kube/flannel chains untouched)
-    ansible.builtin.copy:
-      dest: /etc/systemd/system/lab-nat.service
-      mode: '0644'
-      content: '[Unit]
-
-        Description=MASQUERADE for node network (slaves reach internet via master)
-
-        After=network-online.target
-
-        Wants=network-online.target
-
-        [Service]
-
-        Type=oneshot
-
-        RemainAfterExit=yes
-
-        ExecStart=/bin/sh -c ''/usr/sbin/iptables -t nat -C POSTROUTING -o {{ nat_iface }} -j MASQUERADE 2>/dev/null || /usr/sbin/iptables -t nat -A POSTROUTING -o {{ nat_iface }} -j MASQUERADE''
-
-        [Install]
-
-        WantedBy=multi-user.target
-
-        '
-  - name: Enable and start node NAT
-    ansible.builtin.systemd:
-      name: lab-nat
-      state: started
-      enabled: true
-      daemon_reload: true
-  - name: Verify MASQUERADE rule is present
-    ansible.builtin.command: iptables -t nat -C POSTROUTING -o {{ nat_iface }} -j MASQUERADE
-    changed_when: false
-  - name: Verify forwarding is enabled
-    ansible.builtin.command: sysctl -n net.ipv4.ip_forward
-    changed_when: false
-    register: fwd
-    failed_when: fwd.stdout.strip() != '1'
